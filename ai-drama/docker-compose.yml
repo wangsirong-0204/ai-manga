@@ -1,0 +1,58 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: aidrama-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASS:-root}
+      MYSQL_DATABASE: ${DB_NAME:-aidrama}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./src/main/resources/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+
+  redis:
+    image: redis:7-alpine
+    container_name: aidrama-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+
+  app:
+    build: .
+    container_name: aidrama-app
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3002}:3002"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-aidrama}
+      DB_USER: root
+      DB_PASS: ${DB_PASS:-root}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASS: ""
+      MAIL_HOST: ${MAIL_HOST:-smtp.yourmail.com}
+      MAIL_PORT: ${MAIL_PORT:-465}
+      MAIL_USER: ${MAIL_USER:-your@email.com}
+      MAIL_PASS: ${MAIL_PASS:-your-password}
+      MAIL_FROM: ${MAIL_FROM:-your@email.com}
+      XORPAY_AID: ${XORPAY_AID:-your-xorpay-aid}
+      XORPAY_SECRET: ${XORPAY_SECRET:-your-xorpay-secret}
+      REPORT_URL: ${REPORT_URL:-http://host.docker.internal:8080/jeecg-boot/pageStats/report}
+      REPORT_PAGE_URL: ${REPORT_PAGE_URL:-http://localhost:3002}
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      - mysql
+      - redis
+
+volumes:
+  mysql_data:
+  redis_data:
+  uploads:

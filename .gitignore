@@ -1,0 +1,10 @@
+.claude/
+target/
+.idea/
+*.iml
+.DS_Store
+*.log
+app.log
+dump.rdb
+login.json
+E:workjeecgai-mangaJeecgBoot-mainjava_files.txt

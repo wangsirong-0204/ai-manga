@@ -1,0 +1,3968 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 短剧工坊</title>
+  <link rel="preconnect" href="https://www.tomoviee.cn" crossorigin>
+  <link rel="dns-prefetch" href="https://www.tomoviee.cn">
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script>
+    // 页面浏览量（PV）上报
+    (function() {
+      fetch('/api/track/pv', { method: 'POST' }).catch(function() {
+        // 降级：使用图片方式上报
+        new Image().src = '/api/track/pv?t=' + Date.now();
+      });
+    })();
+  </script>
+  <style>
+    /* ========== Floating Particle Canvas ========== */
+    #particleCanvas {
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ========== Fonts ========== */
+    @font-face {
+      font-family: 'HarmonyOS Sans SC';
+      src: local('HarmonyOS Sans SC Regular'), local('HarmonyOS_Sans_SC_Regular'), local('HarmonyOS Sans'), local('HarmonyOS_Sans'), url(https://www.tomoviee.cn/fonts/HarmonyOS_Sans_SC_Regular.woff2) format('woff2');
+      font-weight: 400; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'HarmonyOS Sans SC';
+      src: local('HarmonyOS Sans SC Bold'), local('HarmonyOS_Sans_SC_Bold'), local('HarmonyOS Sans'), local('HarmonyOS_Sans'), url(https://www.tomoviee.cn/fonts/HarmonyOS_Sans_SC_Bold.woff2) format('woff2');
+      font-weight: 700; font-style: normal; font-display: swap;
+    }
+
+    /* ========== Design Tokens ========== */
+    :root {
+      /* ---- Surface & Background ---- */
+      --color-bg: #07070d;
+      --color-surface-0: #0c0c14;
+      --color-surface-1: #11111b;
+      --color-surface-2: #161620;
+      --color-surface-3: #1c1c28;
+      --color-elevated: rgba(18,18,26,0.85);
+      --color-glass: rgba(255,255,255,0.03);
+      --color-glass-hover: rgba(255,255,255,0.06);
+      --color-border: rgba(255,255,255,0.06);
+      --color-border-hover: rgba(247,151,30,0.15);
+      --color-border-active: rgba(247,151,30,0.3);
+
+      /* ---- Primary: Warm Amber ---- */
+      --color-accent: #f7971e;
+      --color-accent-hover: #f8a83a;
+      --color-accent-dim: rgba(247,151,30,0.1);
+      --color-accent-glow: rgba(247,151,30,0.2);
+      --color-accent-soft: rgba(247,151,30,0.08);
+      --color-accent-gradient: linear-gradient(135deg, #f7971e, #ffd200);
+
+      /* ---- Secondary: Creative Purple ---- */
+      --color-accent-2: #7c3aed;
+      --color-accent-2-glow: rgba(124,58,237,0.2);
+      --color-accent-2-dim: rgba(124,58,237,0.08);
+      --color-accent-2-gradient: linear-gradient(135deg, #7c3aed, #a855f7);
+
+      /* ---- Semantic ---- */
+      --color-success: #22c55e;
+      --color-success-dim: rgba(34,197,94,0.1);
+      --color-error: #ef4444;
+      --color-error-dim: rgba(239,68,68,0.1);
+      --color-warning: #eab308;
+      --color-info: #3b82f6;
+
+      /* ---- Text ---- */
+      --color-text: #f0f0f4;
+      --color-text-heading: #ffffff;
+      --color-text-secondary: #8a8a95;
+      --color-text-muted: #5a5a66;
+      --color-text-dim: #3a3a48;
+
+      /* ---- Border Radii ---- */
+      --radius-xs: 4px;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-xl: 18px;
+      --radius-2xl: 22px;
+      --radius-3xl: 28px;
+      --radius-full: 9999px;
+
+      /* ---- Shadows ---- */
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.25);
+      --shadow-lg: 0 8px 32px rgba(0,0,0,0.3);
+      --shadow-xl: 0 16px 48px rgba(0,0,0,0.35);
+      --shadow-glow-amber: 0 0 30px rgba(247,151,30,0.06);
+      --shadow-glow-purple: 0 0 30px rgba(124,58,237,0.06);
+
+      /* ---- Spacing ---- */
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 16px;
+      --space-lg: 24px;
+      --space-xl: 32px;
+      --space-2xl: 40px;
+      --space-3xl: 56px;
+
+      /* ---- Transitions ---- */
+      --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-out: cubic-bezier(0, 0, 0.2, 1);
+      --transition-fast: 0.15s var(--ease-out);
+      --transition-base: 0.25s var(--ease-out);
+      --transition-slow: 0.4s var(--ease-smooth);
+
+      /* ---- Typography ---- */
+      --font-family: 'HarmonyOS Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --font-display: 'HarmonyOS Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+
+      /* ---- Sizes ---- */
+      --sidebar-width: 240px;
+      --header-height: 0px;
+    }
+
+    /* ========== Base ========== */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: var(--font-family);
+      background: var(--color-bg);
+      color: var(--color-text);
+      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    ::selection { background: rgba(247,151,30,0.35); color: #fff; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.05); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.1); }
+
+    /* ========== Animated BG ========== */
+    @keyframes bgOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(30px, -30px) scale(1.1); }
+      66% { transform: translate(-20px, 20px) scale(0.95); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+    @keyframes bgOrb2 {
+      0% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(-40px, 20px) scale(1.05); }
+      66% { transform: translate(20px, -40px) scale(0.9); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+    .auth-page {
+      display: none;
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-lg);
+      position: relative;
+      z-index: 1;
+      overflow: hidden;
+      background: var(--color-bg);
+    }
+    .auth-page.active { display: flex; }
+    .auth-page::before {
+      content: '';
+      position: absolute;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(247,151,30,0.12), transparent 70%);
+      top: -200px; right: -100px;
+      animation: bgOrb 12s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .auth-page::after {
+      content: '';
+      position: absolute;
+      width: 500px; height: 500px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,210,0,0.08), transparent 70%);
+      bottom: -150px; left: -100px;
+      animation: bgOrb2 15s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(18,18,24,0.85);
+      -webkit-backdrop-filter: blur(24px);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius-2xl);
+      padding: 44px 40px;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.6), 0 0 40px rgba(247,151,30,0.05);
+      position: relative;
+      overflow: hidden;
+      animation: cardIn 0.6s var(--ease-smooth);
+      z-index: 1;
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(30px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .auth-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #f7971e, #ffd200, #f7971e, transparent);
+      background-size: 200% 100%;
+      animation: shimmerBar 3s linear infinite;
+    }
+    /* ========== Ripple ========== */
+    @keyframes rippleAnim {
+      to { transform: scale(8); opacity: 0; }
+    }
+
+    @keyframes shimmerBar {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* ========== Scroll Reveal ========== */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px) scale(0.97);
+      transition: opacity 0.7s var(--ease-smooth), transform 0.7s var(--ease-smooth);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .reveal-left {
+      opacity: 0;
+      transform: translateX(-30px);
+      transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+    }
+    .reveal-left.visible { opacity: 1; transform: translateX(0); }
+    .reveal-right {
+      opacity: 0;
+      transform: translateX(30px);
+      transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+    }
+    .reveal-right.visible { opacity: 1; transform: translateX(0); }
+    .reveal-scale {
+      opacity: 0;
+      transform: scale(0.9);
+      transition: opacity 0.5s var(--ease-bounce), transform 0.5s var(--ease-bounce);
+    }
+    .reveal-scale.visible { opacity: 1; transform: scale(1); }
+
+    /* ========== 3D Tilt Card ========== */
+    .tilt-card {
+      transform-style: preserve-3d;
+      perspective: 800px;
+      transition: transform 0.1s var(--ease-out);
+      will-change: transform;
+    }
+    .tilt-card .tilt-content {
+      transform: translateZ(20px);
+      transition: transform 0.2s var(--ease-out);
+    }
+    .tilt-card .tilt-glow {
+      position: absolute; inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+      background: radial-gradient(circle at 50% 50%, rgba(247,151,30,0.08), transparent 70%);
+    }
+    .tilt-card:hover .tilt-glow { opacity: 1; }
+    .auth-card::after {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%; width: 200%; height: 200%;
+      background: conic-gradient(from 0deg at 50% 50%, transparent 0deg, rgba(247,151,30,0.03) 180deg, transparent 360deg);
+      animation: rotateGlow 8s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes rotateGlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .auth-card h1 {
+      text-align: center;
+      font-size: 30px; font-weight: 800;
+      background: linear-gradient(135deg, #f7971e 0%, #ffd200 50%, #f7971e 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 4px;
+      position: relative;
+      z-index: 1;
+      animation: gradientShift 3s ease-in-out infinite;
+    }
+    @keyframes gradientShift {
+      0% { background-position: 0% center; }
+      50% { background-position: 100% center; }
+      100% { background-position: 0% center; }
+    }
+    .auth-card .subtitle {
+      text-align: center;
+      color: rgba(255,255,255,0.35);
+      font-size: 14px;
+      margin-bottom: 36px;
+      position: relative;
+      z-index: 1;
+    }
+    .auth-card .field { margin-bottom: 20px; position: relative; z-index: 1; }
+    .auth-card .field label { display: block; font-size: 13px; color: rgba(255,255,255,0.45); margin-bottom: 8px; font-weight: 500; letter-spacing: 0.3px; }
+    .auth-card .field input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius-md);
+      background: rgba(0,0,0,0.35);
+      color: var(--color-text);
+      font-size: 15px; font-family: inherit;
+      outline: none;
+      transition: all 0.3s var(--ease-smooth);
+    }
+    .auth-card .field input:focus {
+      border-color: rgba(247,151,30,0.4);
+      box-shadow: 0 0 0 4px rgba(247,151,30,0.1), 0 0 30px rgba(247,151,30,0.05);
+      background: rgba(0,0,0,0.5);
+    }
+    .auth-card .field input::placeholder { color: rgba(255,255,255,0.2); }
+    .auth-card .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: 16px; font-weight: 700;
+      cursor: pointer;
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      color: #0a0a0f;
+      transition: all 0.3s var(--ease-smooth);
+      position: relative; z-index: 1;
+      overflow: hidden;
+    }
+    .auth-card .btn::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, #ffd200, #f7971e);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .auth-card .btn:hover::before { opacity: 1; }
+    .auth-card .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(247,151,30,0.35), 0 0 60px rgba(247,151,30,0.1);
+    }
+    .auth-card .btn:active { transform: translateY(0) scale(0.97); }
+    .auth-card .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+    .auth-card .switch-text { text-align: center; margin-top: 24px; font-size: 14px; color: rgba(255,255,255,0.3); position: relative; z-index: 1; }
+    .auth-card .switch-text a { color: var(--color-accent); cursor: pointer; text-decoration: none; transition: all 0.2s; }
+    .auth-card .switch-text a:hover { color: #ffd200; text-decoration: underline; }
+    .auth-card .error {
+      display: none;
+      background: rgba(255,77,79,0.08);
+      border: 1px solid rgba(255,77,79,0.2);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      color: var(--color-error);
+      font-size: 13px;
+      margin-bottom: 16px;
+      position: relative;
+      z-index: 1;
+    }
+    .auth-card .error.active { display: block; }
+
+    /* ========== App Layout ========== */
+    .app { display: none; min-height: 100vh; background: var(--color-bg); }
+    .app.active { display: flex; }
+
+    /* ========== Sidebar ========== */
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0; width: var(--sidebar-width);
+      z-index: 100;
+      background: var(--color-surface-0);
+      border-right: 1px solid var(--color-border);
+      display: flex; flex-direction: column;
+      transition: transform 0.35s var(--ease-smooth);
+    }
+    .sidebar-brand {
+      padding: var(--space-xl) var(--space-lg) var(--space-lg);
+      font-size: 18px; font-weight: 800;
+      background: var(--color-accent-gradient);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      border-bottom: 1px solid var(--color-border);
+      letter-spacing: 0.5px;
+    }
+    .sidebar-nav {
+      flex: 1;
+      padding: var(--space-md) var(--space-sm);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .sidebar-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      color: var(--color-text-muted);
+      font-size: 14px; font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition-base);
+      text-decoration: none;
+      position: relative;
+    }
+    .sidebar-item:hover {
+      color: var(--color-text-secondary);
+      background: var(--color-glass);
+    }
+    .sidebar-item.active {
+      color: var(--color-accent);
+      background: linear-gradient(135deg, var(--color-accent-dim), transparent);
+    }
+    .sidebar-item.active::before {
+      content: '';
+      position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+      width: 3px; height: 20px;
+      background: var(--color-accent-gradient);
+      border-radius: 0 3px 3px 0;
+      box-shadow: 0 0 12px var(--color-accent-glow);
+    }
+    .sidebar-item .icon { font-size: 16px; width: 22px; text-align: center; }
+    .sidebar-footer {
+      padding: var(--space-md) var(--space-sm);
+      border-top: 1px solid var(--color-border);
+      position: relative;
+    }
+    .sidebar-footer::before {
+      content: '';
+      position: absolute; top: -1px; left: 15%; right: 15%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--color-accent-dim), transparent);
+    }
+    .sidebar-user-name {
+      font-size: 13px; color: rgba(255,255,255,0.7); margin-bottom: 12px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      padding-left: 4px;
+    }
+    .sidebar-badges {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
+    }
+    .sidebar-badges .badge {
+      padding: 3px 12px; border-radius: var(--radius-full); font-size: 11px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+      transition: all var(--transition-fast);
+    }
+    .sidebar-badges .badge-balance {
+      background: var(--color-success-dim); color: var(--color-success);
+      border: 1px solid rgba(34,197,94,0.15);
+    }
+    .sidebar-badges .badge-balance:hover { background: rgba(34,197,94,0.18); }
+    .sidebar-badges .badge-points {
+      background: rgba(234,179,8,0.08); color: #eab308;
+      border: 1px solid rgba(234,179,8,0.12);
+    }
+    .sidebar-badges .badge-points:hover { background: rgba(234,179,8,0.15); }
+    .sidebar-badges .badge-vip {
+      background: var(--color-accent-gradient);
+      color: var(--color-bg);
+      border: none;
+    }
+    .sidebar-badges .badge-vip.inactive {
+      background: var(--color-glass);
+      color: var(--color-text-muted);
+      border: 1px solid var(--color-border);
+    }
+    .sidebar-badges .badge-vip.inactive:hover { border-color: var(--color-border-hover); color: var(--color-accent); }
+    .sidebar-logout {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--color-text-dim);
+      cursor: pointer;
+      font-size: 12px; font-family: inherit;
+      transition: all var(--transition-fast);
+    }
+    .sidebar-logout:hover {
+      border-color: var(--color-error-dim);
+      color: var(--color-error);
+      background: var(--color-error-dim);
+    }
+    .sidebar-toggle {
+      display: none;
+      position: fixed; top: 12px; left: 12px; z-index: 101;
+      padding: 10px 14px;
+      background: var(--color-elevated);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      color: var(--color-text-secondary);
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .sidebar-overlay {
+      display: none;
+      position: fixed; inset: 0; z-index: 99;
+      background: rgba(0,0,0,0.5);
+    }
+    .sidebar-overlay.active { display: block; }
+    .main-content {
+      margin-left: var(--sidebar-width);
+      flex: 1;
+      padding: var(--space-2xl) var(--space-3xl) 80px;
+      max-width: 1100px;
+    }
+
+    /* ========== Views ========== */
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.35s var(--ease-smooth); }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .view-header { margin-bottom: var(--space-xl); }
+    .view-header h2 { font-size: 26px; font-weight: 800; color: var(--color-text-heading); letter-spacing: -0.5px; }
+    .view-header p { color: var(--color-text-muted); font-size: 14px; margin-top: 4px; }
+
+    /* ========== Input Area ========== */
+    .input-area {
+      background: var(--color-surface-2);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-xl);
+      margin-bottom: var(--space-xl);
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      transition: box-shadow var(--transition-slow);
+    }
+    .input-area:focus-within {
+      box-shadow: var(--shadow-lg), 0 0 60px rgba(247,151,30,0.04);
+    }
+    .input-area::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, #f7971e, #ffd200, transparent);
+    }
+    .input-area label {
+      display: block;
+      font-size: 15px;
+      background: var(--color-accent-gradient);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: var(--space-md);
+      font-weight: 600;
+    }
+    .input-row { display: flex; gap: 12px; }
+    .input-row input {
+      flex: 1;
+      padding: 16px 20px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-surface-0);
+      color: var(--color-text);
+      font-size: 16px; font-family: inherit;
+      outline: none;
+      transition: all var(--transition-base);
+    }
+    .input-row input::placeholder { color: var(--color-text-dim); }
+    .input-row input:focus {
+      border-color: var(--color-border-active);
+      box-shadow: 0 0 0 4px var(--color-accent-soft);
+      background: rgba(0,0,0,0.4);
+    }
+    .input-row button {
+      padding: 16px 32px;
+      background: var(--color-accent-gradient);
+      border: none; border-radius: var(--radius-md);
+      color: var(--color-bg); font-size: 16px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+      transition: all var(--transition-base);
+      position: relative;
+    }
+    .input-row button:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg), 0 0 30px var(--color-accent-glow);
+    }
+    .input-row button:active { transform: translateY(0) scale(0.97); }
+    .input-row button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .api-key-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: var(--space-md);
+      padding: 10px 16px;
+      background: var(--color-surface-0);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--color-border);
+    }
+    .api-key-area label { font-size: 12px; color: var(--color-text-muted); margin: 0; white-space: nowrap; }
+    @keyframes glassShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .glass-dynamic {
+      position: relative;
+      overflow: hidden;
+      transition: all 0.4s var(--ease-smooth);
+    }
+    .glass-dynamic::before {
+      content: '';
+      position: absolute; inset: -1px;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(247,151,30,0.08), rgba(124,58,237,0.06), rgba(255,255,255,0.03));
+      background-size: 300% 300%;
+      animation: glassShift 8s ease-in-out infinite;
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      opacity: 0.5;
+      transition: opacity 0.5s;
+    }
+    .glass-dynamic:hover::before { opacity: 1; }
+    .glass-dynamic::after {
+      content: '';
+      position: absolute; inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(247,151,30,0.04), transparent 60%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+    .glass-dynamic:hover::after { opacity: 1; }
+
+    .input-area {
+      background: rgba(18,18,24,0.7);
+      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: var(--radius-xl);
+      padding: 32px;
+      margin-bottom: 28px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.3), 0 0 0 0 rgba(247,151,30,0);
+      transition: box-shadow 0.5s var(--ease-smooth);
+    }
+    .input-area:focus-within {
+      box-shadow: 0 8px 40px rgba(0,0,0,0.3), 0 0 60px rgba(247,151,30,0.04);
+    }
+    .input-area::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, #f7971e, #ffd200, transparent);
+    }
+    .input-area label {
+      display: block;
+      font-size: 15px;
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+    .input-row { display: flex; gap: 12px; }
+    .input-row input {
+      flex: 1;
+      padding: 16px 20px;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: var(--radius-md);
+      background: rgba(0,0,0,0.3);
+      color: var(--color-text);
+      font-size: 16px; font-family: inherit;
+      outline: none;
+      transition: all 0.3s var(--ease-smooth);
+    }
+    .input-row input::placeholder { color: rgba(255,255,255,0.15); }
+    .input-row input:focus {
+      border-color: rgba(247,151,30,0.3);
+      box-shadow: 0 0 0 4px rgba(247,151,30,0.06);
+      background: rgba(0,0,0,0.4);
+    }
+    .input-row button {
+      padding: 16px 32px;
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      border: none; border-radius: var(--radius-md);
+      color: #0a0a0f; font-size: 16px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+      transition: all 0.3s var(--ease-smooth);
+      position: relative;
+    }
+    .input-row button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(247,151,30,0.3), 0 0 60px rgba(247,151,30,0.08);
+    }
+    .input-row button:active { transform: translateY(0) scale(0.97); }
+    .input-row button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .api-key-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+      padding: 10px 16px;
+      background: rgba(0,0,0,0.2);
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255,255,255,0.04);
+    }
+    .api-key-area label { font-size: 12px; color: rgba(255,255,255,0.3); margin: 0; white-space: nowrap; }
+    .api-key-area input {
+      flex: 1;
+      padding: 6px 10px;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 6px;
+      background: rgba(0,0,0,0.3);
+      color: var(--color-text);
+      font-size: 13px; font-family: monospace;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .api-key-area input:focus { border-color: rgba(247,151,30,0.3); }
+    .api-key-area .save-btn {
+      padding: 6px 14px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 6px;
+      color: rgba(255,255,255,0.4);
+      font-size: 12px; font-family: inherit;
+      cursor: pointer; white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .api-key-area .save-btn:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7); }
+    .api-key-area .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #555; flex-shrink: 0; }
+    .api-key-area:not(.missing) .status-dot { background: var(--color-success); }
+
+    /* Tips */
+    .tips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .tips .tip {
+      padding: 8px 20px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      color: rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      cursor: pointer;
+      transition: all 0.3s var(--ease-smooth);
+    }
+    .tips .tip:hover {
+      border-color: rgba(247,151,30,0.3);
+      color: var(--color-accent);
+      background: rgba(247,151,30,0.06);
+      transform: translateY(-1px);
+    }
+
+    /* Loading */
+    .loading-bar {
+      display: none; align-items: center; gap: 14px;
+      margin-top: 16px; padding: 16px 20px;
+      background: rgba(18,18,24,0.7);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: var(--radius-md);
+      font-size: 14px; color: rgba(255,255,255,0.5);
+    }
+    .loading-bar.active { display: flex; }
+    .spinner {
+      width: 22px; height: 22px;
+      border: 2px solid rgba(255,255,255,0.04);
+      border-top-color: var(--color-accent);
+      border-right-color: rgba(247,151,30,0.3);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .step-bar { display: none; gap: 8px; margin-top: 14px; }
+    .step-bar.active { display: flex; }
+    .step-dot {
+      flex: 1; padding: 10px 0; text-align: center;
+      border-radius: var(--radius-sm); font-size: 12px; font-weight: 600;
+      background: rgba(255,255,255,0.03);
+      color: rgba(255,255,255,0.2);
+      transition: all 0.3s;
+      letter-spacing: 0.5px;
+    }
+    .step-dot.active {
+      background: rgba(247,151,30,0.1);
+      color: var(--color-accent);
+      box-shadow: inset 0 -1px 0 rgba(247,151,30,0.2);
+    }
+    .step-dot.done {
+      background: rgba(82,196,26,0.08);
+      color: var(--color-success);
+    }
+    .error-msg {
+      display: none; margin-top: 12px;
+      padding: 14px 18px;
+      background: rgba(255,77,79,0.06);
+      border: 1px solid rgba(255,77,79,0.15);
+      border-radius: var(--radius-sm);
+      color: var(--color-error); font-size: 14px;
+    }
+    .error-msg.active { display: block; }
+
+    /* Result */
+    .result { display: none; }
+    .result.active { display: block; }
+    .drama-header {
+      background: var(--color-surface-2);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-xl);
+      margin-bottom: var(--space-lg);
+      display: flex;
+      justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .drama-header::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--color-accent-glow), transparent);
+    }
+    .drama-header .info h2 { font-size: 22px; font-weight: 700; color: var(--color-text-heading); }
+    .drama-header .info span { font-size: 13px; color: var(--color-text-muted); display: block; margin-top: 4px; }
+    .drama-header .badge {
+      padding: 6px 16px; border-radius: var(--radius-full);
+      font-size: 12px; font-weight: 600;
+      background: var(--color-glass);
+      border: 1px solid var(--color-border);
+    }
+    .btn-save, .btn-publish {
+      padding: 10px 24px; border-radius: var(--radius-full);
+      font-size: 13px; font-weight: 600; border: none;
+      cursor: pointer; font-family: inherit;
+      transition: all var(--transition-base);
+    }
+    .btn-save {
+      background: var(--color-accent-gradient);
+      color: var(--color-bg);
+    }
+    .btn-save:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(247,151,30,0.3); }
+    .btn-save:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn-publish {
+      background: var(--color-accent-2-gradient);
+      color: #fff;
+    }
+    .btn-publish:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(124,58,237,0.3); }
+    .btn-publish:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+      cursor: pointer; font-family: inherit;
+      transition: all 0.3s var(--ease-smooth);
+    }
+    .btn-save {
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      color: #0a0a0f;
+    }
+    .btn-save:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(247,151,30,0.3); }
+    .btn-save:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn-publish {
+      background: linear-gradient(135deg, #52c41a, #73d13d);
+      color: #fff;
+    }
+    .btn-publish:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(82,196,26,0.3); }
+    .btn-publish:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* ========== Scenes ========== */
+    .scene {
+      background: var(--color-surface-1);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-2xl);
+      padding: var(--space-xl);
+      margin-bottom: var(--space-lg);
+      position: relative;
+      overflow: hidden;
+      transition: all var(--transition-slow);
+    }
+    .scene::before {
+      content: '';
+      position: absolute; inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(135deg, transparent 40%, var(--color-accent-dim) 100%);
+      opacity: 0;
+      transition: opacity 0.5s;
+      pointer-events: none;
+    }
+    .scene:hover::before { opacity: 1; }
+    .scene:hover {
+      border-color: var(--color-border-hover);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+    }
+    @keyframes sceneIn {
+      from { opacity: 0; transform: translateY(20px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .scene { animation: sceneIn 0.5s var(--ease-smooth) both; }
+    .scene:nth-child(1) { animation-delay: 0.05s; }
+    .scene:nth-child(2) { animation-delay: 0.1s; }
+    .scene:nth-child(3) { animation-delay: 0.15s; }
+    .scene:nth-child(4) { animation-delay: 0.2s; }
+    .scene:nth-child(5) { animation-delay: 0.25s; }
+    .scene:nth-child(6) { animation-delay: 0.3s; }
+    .scene:nth-child(7) { animation-delay: 0.35s; }
+    .scene:nth-child(8) { animation-delay: 0.4s; }
+    .scene-number {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 16px; border-radius: var(--radius-full);
+      font-size: 12px; font-weight: 600;
+      background: var(--color-accent-soft);
+      color: var(--color-accent);
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .scene-number::before { content: '◆'; font-size: 8px; animation: pulseGlyph 2s ease-in-out infinite; }
+    @keyframes pulseGlyph {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .scene-title { font-size: 20px; font-weight: 700; color: var(--color-text-heading); margin-bottom: 4px; letter-spacing: -0.3px; }
+    .scene-location { font-size: 13px; color: var(--color-text-muted); margin-bottom: var(--space-md); display: flex; align-items: center; gap: 4px; }
+    .scene-description {
+      color: var(--color-text-secondary); font-size: 14px; margin-bottom: var(--space-md); line-height: 1.7;
+      padding: 16px 20px;
+      background: var(--color-surface-0);
+      border-radius: var(--radius-md);
+      border-left: 3px solid var(--color-accent);
+    }
+    .shot {
+      margin-bottom: 10px; padding: 14px 18px;
+      background: var(--color-surface-0);
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255,255,255,0.02);
+    }
+    .shot:last-child { margin-bottom: 0; }
+    .shot .actor { font-weight: 700; color: #ffd200; margin-bottom: 3px; font-size: 14px; }
+    .shot .actor .emotion { font-weight: 400; color: var(--color-text-dim); font-size: 13px; }
+    .shot .dialogue { color: var(--color-text-secondary); font-size: 15px; line-height: 1.8; }
+
+    /* ========== Character Bar ========== */
+    .character-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: var(--space-lg);
+      padding: 20px 24px;
+      background: linear-gradient(135deg, var(--color-accent-dim), transparent);
+      border: 1px solid var(--color-border-hover);
+      border-radius: var(--radius-lg);
+      align-items: center;
+      position: relative; overflow: hidden;
+    }
+    .character-bar::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, #f7971e, transparent);
+    }
+    .character-bar .label { font-size: 14px; font-weight: 600; color: var(--color-accent); margin-right: 8px; }
+    .char-btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-full);
+      background: var(--color-glass);
+      color: var(--color-text-secondary);
+      font-size: 13px; font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition-base);
+      font-family: inherit;
+    }
+    .char-btn:hover {
+      border-color: var(--color-border-active);
+      color: #fff;
+      transform: translateY(-3px) scale(1.04);
+      box-shadow: 0 12px 32px var(--color-accent-glow);
+      background: var(--color-accent-soft);
+    }
+    .char-btn:active { transform: translateY(0) scale(0.96); }
+
+    /* ========== Empty ========== */
+    .empty {
+      display: flex;
+      flex-direction: column; align-items: center; justify-content: center;
+      padding: 100px 20px; text-align: center;
+    }
+    .empty .icon { font-size: 72px; margin-bottom: 20px; opacity: 0.1; }
+    .empty h3 { font-size: 18px; color: var(--color-text-dim); margin-bottom: 8px; font-weight: 600; }
+    .empty p { color: rgba(255,255,255,0.12); font-size: 14px; max-width: 360px; }
+
+    /* ========== Plaza ========== */
+    .plaza-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+    .plaza-card {
+      background: var(--color-surface-1);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-xl);
+      padding: var(--space-lg);
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all var(--transition-base);
+    }
+    .plaza-card::after {
+      content: '';
+      position: absolute; inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(135deg, transparent 50%, var(--color-accent-dim) 100%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+    .plaza-card:hover::after { opacity: 1; }
+    .plaza-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--color-accent-glow), transparent);
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+    .plaza-card:hover::before { opacity: 1; }
+    .plaza-card:hover {
+      border-color: var(--color-border-hover);
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg), var(--shadow-glow-amber);
+    }
+    .plaza-card .plaza-number {
+      position: absolute; top: 12px; right: 16px;
+      font-size: 48px; font-weight: 900;
+      color: rgba(247,151,30,0.04);
+      line-height: 1;
+      pointer-events: none;
+      transition: all var(--transition-slow);
+      font-family: var(--font-family);
+    }
+    .plaza-card:hover .plaza-number {
+      color: rgba(247,151,30,0.08);
+      transform: scale(1.1) translateY(-2px);
+    }
+    .plaza-card .title {
+      font-size: 16px; font-weight: 700; color: var(--color-text-heading);
+      margin-bottom: 6px;
+      display: -webkit-box; -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .plaza-card .author { font-size: 13px; color: var(--color-accent); margin-bottom: 4px; }
+    .plaza-card .meta { font-size: 12px; color: var(--color-text-muted); margin-bottom: 6px; }
+    .plaza-card .stats { font-size: 12px; color: var(--color-text-dim); }
+
+    /* ========== Asset ========== */
+    .asset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-lg);
+    }
+    .asset-card {
+      background: var(--color-surface-1);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      transition: all var(--transition-slow);
+      position: relative;
+      cursor: pointer;
+    }
+    .asset-card:nth-child(1) { animation-delay: 0.03s; }
+    .asset-card:nth-child(2) { animation-delay: 0.06s; }
+    .asset-card:nth-child(3) { animation-delay: 0.09s; }
+    .asset-card:hover {
+      border-color: var(--color-border-active);
+      transform: translateY(-8px) scale(1.02);
+      box-shadow: var(--shadow-xl);
+    }
+    .asset-card .img-wrap {
+      width: 100%; aspect-ratio: 3 / 4;
+      background: linear-gradient(135deg, #08080e 0%, #12121a 50%, #08080e 100%);
+      overflow: hidden; position: relative;
+    }
+    .asset-card .img-wrap img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform 0.6s var(--ease-bounce);
+    }
+    .asset-card:hover .img-wrap img { transform: scale(1.15); }
+    .asset-card .info { padding: var(--space-md); }
+    .asset-card .info .name {
+      font-size: 15px; font-weight: 700; color: var(--color-text-heading); margin-bottom: 4px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .asset-card .info .meta { font-size: 11px; color: var(--color-text-dim); }
+    .asset-card .badge-src {
+      position: absolute; top: 12px; right: 12px; padding: 4px 12px; border-radius: var(--radius-sm);
+      font-size: 10px; font-weight: 700; letter-spacing: 0.5px; z-index: 2;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .asset-card .badge-src[data-src="ai"] { background: var(--accent-soft, rgba(247,151,30,0.15)); color: #ffd200; }
+    .asset-card .badge-src[data-src="upload"] { background: var(--color-success-dim); color: var(--color-success); }
+    .asset-card .del-btn {
+      position: absolute; top: 12px; left: 12px; width: 32px; height: 32px;
+      border-radius: 50%; border: none;
+      background: var(--color-error-dim);
+      color: #fff; font-size: 16px; cursor: pointer; display: none;
+      align-items: center; justify-content: center; z-index: 2;
+      transition: all var(--transition-base);
+      backdrop-filter: blur(4px);
+    }
+    .asset-card:hover .del-btn { display: flex; }
+    .asset-card .del-btn:hover { background: var(--color-error); transform: scale(1.15); box-shadow: 0 4px 20px var(--color-error-dim); }
+
+    /* ========== Asset ========== */
+    .asset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-lg);
+    }
+    .asset-card {
+      background: var(--color-surface-1);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      transition: all 0.4s var(--ease-bounce);
+      position: relative;
+      cursor: pointer;
+      animation: cardIn 0.4s var(--ease-smooth) both;
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+    .asset-card:nth-child(1) { animation-delay: 0.03s; }
+    .asset-card:nth-child(2) { animation-delay: 0.06s; }
+    .asset-card:nth-child(3) { animation-delay: 0.09s; }
+    .asset-card:hover {
+      border-color: rgba(247,151,30,0.3);
+      transform: translateY(-8px) scale(1.02);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+    .asset-card .img-wrap {
+      width: 100%; aspect-ratio: 3 / 4;
+      background: linear-gradient(135deg, #08080e 0%, #12121a 50%, #08080e 100%);
+      overflow: hidden; position: relative;
+    }
+    .asset-card .img-wrap img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform 0.6s var(--ease-bounce);
+    }
+    .asset-card:hover .img-wrap img { transform: scale(1.15); }
+    .asset-card .info { padding: 16px; }
+    .asset-card .info .name {
+      font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 4px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .asset-card .info .meta { font-size: 11px; color: rgba(255,255,255,0.2); }
+    .asset-card .badge-src {
+      position: absolute; top: 12px; right: 12px; padding: 4px 12px; border-radius: var(--radius-sm);
+      font-size: 10px; font-weight: 700; letter-spacing: 0.5px; z-index: 2;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .asset-card .badge-src[data-src="ai"] { background: rgba(247,151,30,0.15); color: #ffd200; }
+    .asset-card .badge-src[data-src="upload"] { background: rgba(82,196,26,0.12); color: #52c41a; }
+    .asset-card .del-btn {
+      position: absolute; top: 12px; left: 12px; width: 32px; height: 32px;
+      border-radius: 50%; border: none;
+      background: rgba(255,77,79,0.7);
+      color: #fff; font-size: 16px; cursor: pointer; display: none;
+      align-items: center; justify-content: center; z-index: 2;
+      transition: all 0.3s var(--ease-bounce);
+      backdrop-filter: blur(4px);
+    }
+    .asset-card:hover .del-btn { display: flex; }
+    .asset-card .del-btn:hover { background: #ff4d4f; transform: scale(1.15); box-shadow: 0 4px 20px rgba(255,77,79,0.4); }
+
+    /* ========== VIP ========== */
+    .vip-status-card {
+      background: rgba(18,18,24,0.6);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.04);
+      border-radius: var(--radius-xl);
+      padding: 40px;
+      text-align: center;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .vip-status-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(247,151,30,0.3), transparent);
+    }
+    .vip-status-card .status-active { color: var(--color-success); font-size: 18px; font-weight: 700; }
+    .vip-status-card .status-none { color: rgba(255,255,255,0.3); font-size: 15px; }
+    .vip-status-card .expire-text { color: rgba(255,255,255,0.25); font-size: 13px; margin-top: 6px; }
+    .vip-cta-btn {
+      margin-top: 20px; padding: 14px 40px;
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      border: none; border-radius: var(--radius-md);
+      color: #0a0a0f; font-size: 15px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+      transition: all 0.3s var(--ease-smooth);
+    }
+    .vip-cta-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(247,151,30,0.3); }
+
+    /* ========== Plan Item ========== */
+    .plan-item {
+      display: flex; align-items: center; gap: 16px;
+      padding: 20px 22px;
+      border: 1px solid rgba(255,255,255,0.04);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.3s var(--ease-smooth);
+      background: rgba(18,18,24,0.5);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+    .plan-item:hover { border-color: rgba(247,151,30,0.2); background: rgba(247,151,30,0.03); transform: translateX(4px); }
+    .plan-item.selected { border-color: rgba(247,151,30,0.3); background: rgba(247,151,30,0.05); }
+    .plan-item .icon { font-size: 28px; }
+    .plan-item .info { flex: 1; }
+    .plan-item .info .name { font-weight: 700; color: #fff; font-size: 15px; }
+    .plan-item .info .desc { font-size: 12px; color: rgba(255,255,255,0.25); }
+    .plan-item .price { font-size: 22px; font-weight: 800; color: #ffd200; }
+    .plan-item .price small { font-size: 12px; font-weight: 400; color: rgba(255,255,255,0.2); }
+
+    /* ========== Modals ========== */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; z-index: 1000;
+      background: rgba(0,0,0,0.6);
+      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(20px);
+      align-items: center; justify-content: center; padding: 24px;
+    }
+    .modal-overlay.active { display: flex; }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.92) translateY(20px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-card {
+      width: 100%; max-width: 520px;
+      background: rgba(16,16,22,0.95);
+      -webkit-backdrop-filter: blur(32px);
+      backdrop-filter: blur(32px);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: var(--radius-2xl);
+      padding: 40px;
+      position: relative;
+      animation: modalIn 0.4s var(--ease-smooth);
+      box-shadow: 0 32px 80px rgba(0,0,0,0.6);
+    }
+    .modal-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, #f7971e, #ffd200, transparent);
+    }
+    .modal-close {
+      position: absolute; top: 18px; right: 20px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.04);
+      color: rgba(255,255,255,0.3);
+      font-size: 20px; cursor: pointer;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.3s;
+    }
+    .modal-close:hover { background: rgba(255,77,79,0.1); color: var(--color-error); transform: rotate(90deg); border-color: rgba(255,77,79,0.2); }
+    .modal-card h2 { font-size: 24px; font-weight: 800; margin-bottom: 4px; color: #fff; }
+    .modal-card .modal-sub { color: rgba(255,255,255,0.3); font-size: 14px; margin-bottom: 28px; }
+    .plan-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+
+    .subscribe-btn {
+      width: 100%; padding: 16px;
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      border: none; border-radius: var(--radius-md);
+      font-size: 16px; font-weight: 700;
+      color: #0a0a0f;
+      cursor: pointer;
+      transition: all 0.3s var(--ease-smooth);
+      font-family: inherit;
+    }
+    .subscribe-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(247,151,30,0.35); }
+    .subscribe-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .pay-option {
+      flex:1; display:flex; align-items:center; gap:8px; justify-content:center;
+      padding:14px; border:1px solid rgba(255,255,255,0.06); border-radius: var(--radius-sm);
+      cursor:pointer; transition:all 0.3s;
+      background:rgba(0,0,0,0.2); font-size:14px; color:rgba(255,255,255,0.4);
+    }
+    .pay-option:hover { border-color: rgba(247,151,30,0.2); }
+    .pay-option.selected { border-color: rgba(247,151,30,0.3); background: rgba(247,151,30,0.04); color: var(--color-accent); }
+
+    .modal-card .vip-status {
+      text-align: center; padding: 24px;
+      background: rgba(0,0,0,0.2);
+      border-radius: var(--radius-md);
+      margin-bottom: 24px;
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+    .modal-card .vip-status .vip-active { color: var(--color-success); font-size: 18px; font-weight: 700; }
+    .modal-card .vip-status .vip-none { color: rgba(255,255,255,0.3); font-size: 15px; }
+    .modal-card .vip-status .expire { color: rgba(255,255,255,0.2); font-size: 13px; margin-top: 6px; }
+
+    /* ========== Portrait Dialog ========== */
+    .portrait-dialog {
+      display: none; position: fixed; inset: 0; z-index: 1000;
+      background: rgba(0,0,0,0.7);
+      -webkit-backdrop-filter: blur(30px);
+      backdrop-filter: blur(30px);
+      align-items: center; justify-content: center; padding: 24px;
+    }
+    .portrait-dialog.active { display: flex; }
+    .portrait-dialog .dialog-card {
+      width: 100%; max-width: 480px;
+      background: rgba(16,16,22,0.95);
+      -webkit-backdrop-filter: blur(40px);
+      backdrop-filter: blur(40px);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: var(--radius-2xl);
+      padding: 40px;
+      position: relative;
+      animation: modalIn 0.4s var(--ease-bounce);
+      box-shadow: 0 32px 100px rgba(0,0,0,0.7);
+    }
+    .portrait-dialog .dialog-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, #f7971e, #ffd200, transparent);
+    }
+    .portrait-dialog .dialog-close {
+      position: absolute; top: 18px; right: 20px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.04);
+      color: rgba(255,255,255,0.3); font-size: 20px;
+      cursor: pointer; width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.3s;
+    }
+    .portrait-dialog .dialog-close:hover { background: rgba(255,77,79,0.1); color: var(--color-error); transform: rotate(90deg); }
+    .portrait-dialog .preview {
+      width: 100%; aspect-ratio: 3 / 4;
+      background: linear-gradient(135deg, #08080e 0%, #12121a 50%, #08080e 100%);
+      border-radius: var(--radius-lg);
+      overflow: hidden; margin-bottom: 20px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(255,255,255,0.03);
+      position: relative;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      60% { transform: scale(1.08); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .portrait-dialog .preview img { width: 100%; height: 100%; object-fit: cover; animation: popIn 0.5s var(--ease-bounce); }
+    .portrait-dialog .preview .placeholder { color: rgba(255,255,255,0.15); font-size: 14px; text-align: center; padding: 20px; line-height: 1.8; }
+    .portrait-dialog .name-label { font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 16px; }
+    .portrait-dialog textarea {
+      width: 100%; padding: 14px 18px;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: var(--radius-md);
+      background: rgba(0,0,0,0.3);
+      color: var(--color-text);
+      font-size: 13px; font-family: inherit;
+      outline: none; resize: vertical; min-height: 64px;
+      margin-bottom: 16px;
+      transition: border-color 0.3s;
+      line-height: 1.5;
+    }
+    .portrait-dialog textarea:focus { border-color: rgba(247,151,30,0.3); box-shadow: 0 0 0 4px rgba(247,151,30,0.06); }
+    .portrait-dialog textarea::placeholder { color: rgba(255,255,255,0.15); }
+    .portrait-dialog .gen-btn {
+      width: 100%; padding: 16px;
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      border: none; border-radius: var(--radius-md);
+      color: #0a0a0f; font-size: 16px; font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s var(--ease-smooth);
+      font-family: inherit;
+    }
+    .portrait-dialog .gen-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(247,151,30,0.35); }
+    .portrait-dialog .gen-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+    .portrait-dialog .gen-loading {
+      display: none; align-items: center; gap: 12px; margin-bottom: 12px;
+      padding: 14px 18px;
+      background: rgba(247,151,30,0.04);
+      border: 1px solid rgba(247,151,30,0.08);
+      border-radius: var(--radius-sm);
+      font-size: 13px; color: var(--color-accent);
+    }
+    .portrait-dialog .gen-loading.active { display: flex; }
+    .portrait-dialog .gen-error {
+      display: none; margin-bottom: 12px; padding: 14px 18px;
+      background: rgba(255,77,79,0.06);
+      border: 1px solid rgba(255,77,79,0.12);
+      border-radius: var(--radius-sm);
+      color: var(--color-error); font-size: 13px;
+    }
+    .portrait-dialog .gen-error.active { display: block; }
+
+    /* ========== QR ========== */
+    #qrCodeContainer { background: #fff; border-radius: var(--radius-md); padding: 20px; display: inline-block; margin: 16px auto; }
+
+    /* ========== Toast ========== */
+    .toast {
+      position: fixed; bottom: 40px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      padding: 14px 28px;
+      border-radius: var(--radius-full);
+      background: rgba(20,20,26,0.9);
+      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.06);
+      color: #fff;
+      font-size: 14px;
+      opacity: 0;
+      transition: all 0.35s var(--ease-smooth);
+      pointer-events: none;
+      z-index: 9999;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .footer { text-align: center; margin-top: 64px; font-size: 13px; color: rgba(255,255,255,0.1); }
+
+    /* ========== Responsive ========== */
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .app.active .sidebar-toggle { display: block; }
+      .main-content { margin-left: 0; padding: 16px; padding-top: 60px; }
+      .auth-card { padding: 32px 24px; }
+      .input-row { flex-direction: column; }
+      .input-row button { width: 100%; }
+      .drama-header { flex-direction: column; align-items: flex-start; }
+      .scene { padding: 24px; }
+      .portrait-dialog .dialog-card { padding: 28px; }
+      .modal-card { padding: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Floating Particle Background -->
+  <canvas id="particleCanvas"></canvas>
+
+  <!-- ==================== Login Page ==================== -->
+  <div class="auth-page active" id="loginPage">
+    <div class="auth-card">
+      <h1>AI 短剧工坊</h1>
+      <p class="subtitle">登录后开始创作</p>
+      <div class="error" id="loginError"></div>
+      <div class="field">
+        <label>用户名</label>
+        <input id="loginUsername" type="text" placeholder="输入用户名" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label>密码</label>
+        <input id="loginPassword" type="password" placeholder="输入密码" autocomplete="current-password" />
+      </div>
+      <button class="btn" id="loginBtn">登 录</button>
+      <div class="switch-text">
+        没有账号？<a id="goRegister">立即注册</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Register Page ==================== -->
+  <div class="auth-page" id="registerPage">
+    <div class="auth-card">
+      <h1>AI 短剧工坊</h1>
+      <p class="subtitle">创建你的账号</p>
+      <div class="error" id="registerError"></div>
+      <div class="field">
+        <label>邮箱</label>
+        <input id="registerEmail" type="email" placeholder="你的邮箱地址" autocomplete="email" />
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>用户名</label>
+        <input id="registerUsername" type="text" placeholder="至少3个字符" autocomplete="username" />
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>昵称（可选）</label>
+        <input id="registerNickname" type="text" placeholder="如何称呼你" />
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>密码</label>
+        <input id="registerPassword" type="password" placeholder="至少6个字符" autocomplete="new-password" />
+      </div>
+      <div class="field" style="margin-bottom:4px;">
+        <label>验证码</label>
+        <div style="display:flex;gap:8px;">
+          <input id="registerCode" type="text" placeholder="6位验证码" maxlength="6" style="flex:1;" />
+          <button id="sendCodeBtn" style="padding:10px 16px;background:#2a2a3a;border:none;border-radius:10px;color:#ccc;font-size:13px;cursor:pointer;white-space:nowrap;">发送验证码</button>
+        </div>
+      </div>
+      <button class="btn" id="registerBtn">注 册</button>
+      <div class="switch-text">
+        已有账号？<a id="goLogin">返回登录</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== App (Drama Studio) ==================== -->
+  <div class="app" id="appPage">
+    <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">🎬 AI 短剧工坊</div>
+      <nav class="sidebar-nav">
+        <a class="sidebar-item active" data-view="create"><span class="icon">✏️</span> 创作</a>
+        <a class="sidebar-item" data-view="works"><span class="icon">📋</span> 作品</a>
+        <a class="sidebar-item" data-view="plaza"><span class="icon">🌐</span> 广场</a>
+        <a class="sidebar-item" data-view="asset"><span class="icon">🖼</span> 资产库</a>
+        <a class="sidebar-item" data-view="vip"><span class="icon">💎</span> 会员</a>
+        <a class="sidebar-item" data-view="seckill"><span class="icon">⚡</span> 秒杀</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user-name" id="sidebarUserDisplay">用户</div>
+        <div class="sidebar-badges">
+          <span class="badge badge-balance" id="balanceBadge" title="点击充值">¥ 0.00</span>
+          <span class="badge badge-points" id="pointsBadge" title="积分商城">🎯 0 积分</span>
+          <span class="badge badge-vip inactive" id="vipBadge" title="开通会员">💎 开通会员</span>
+        </div>
+        <button class="sidebar-logout" id="logoutBtn">退出登录</button>
+      </div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <main class="main-content" id="mainContent">
+      <!-- View: 创作 -->
+      <div class="view view-create active" id="viewCreate">
+        <div class="input-area">
+          <label>📝 输入你的创意</label>
+          <div class="input-row">
+            <input id="promptInput" type="text" placeholder="例如：一个程序员穿越到古代成为御用码农……" maxlength="200" />
+            <button id="generateBtn">生成短剧</button>
+          </div>
+
+          <div class="api-key-area" id="apiKeySection">
+            <span class="status-dot"></span>
+            <label>DeepSeek Key</label>
+            <input id="apiKeyInput" type="password" placeholder="sk-..." />
+            <button class="save-btn" id="saveKeyBtn">保存</button>
+          </div>
+
+          <div class="loading-bar" id="loadingBar">
+            <div class="spinner"></div>
+            <span id="loadingText">AI 正在构思剧情…</span>
+          </div>
+          <div class="step-bar" id="stepBar">
+            <div class="step-dot">构思剧本</div>
+            <div class="step-dot">生成分镜</div>
+            <div class="step-dot">撰写对白</div>
+            <div class="step-dot">渲染完成</div>
+          </div>
+          <div class="error-msg" id="errorMsg"></div>
+          <div class="tips">
+            <span class="tip">程序员穿越古代</span>
+            <span class="tip">外卖小哥拯救世界</span>
+            <span class="tip">猫妖都市恋爱</span>
+            <span class="tip">最后一个魔法师</span>
+          </div>
+        </div>
+
+        <div class="result" id="resultArea">
+          <div class="drama-header">
+            <div class="info">
+              <h2 id="dramaTitle"></h2>
+              <span id="dramaMeta"></span>
+            </div>
+            <span class="badge" id="dramaStatusBadge">🎬 AI 生成</span>
+            <button class="btn-save" id="saveDramaBtn" style="display:none;">💾 保存作品</button>
+            <button class="btn-publish" id="publishDramaBtn" style="display:none;">🚀 发布作品</button>
+          </div>
+          <div id="sceneContainer"></div>
+
+          <div id="sceneGenArea" style="display:none;margin-top:28px;">
+            <div style="background:rgba(18,18,24,0.7);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.06);border-radius:20px;padding:32px;position:relative;overflow:hidden;">
+              <div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#7c3aed,#a855f7,transparent);"></div>
+              <h3 style="font-size:20px;font-weight:700;color:#fff;margin-bottom:4px;">🎬 分镜生成</h3>
+              <p style="color:rgba(255,255,255,0.3);font-size:14px;margin-bottom:24px;">为每个场景生成分镜图片，角色肖像可作为参考</p>
+              <div id="sceneGenList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty" id="emptyState">
+          <div class="icon">🎭</div>
+          <h3>等待你的创意</h3>
+          <p>输入一句话，AI 将自动生成包括角色、场景、对白在内的完整短剧</p>
+        </div>
+
+        <div class="footer">AI Short Drama Studio · Powered by DeepSeek</div>
+      </div>
+
+      <!-- View: 作品 -->
+      <div class="view view-works" id="viewWorks">
+        <div class="view-header">
+          <h2>📋 我的作品</h2>
+          <p>你生成并保存的所有短剧</p>
+        </div>
+        <div id="worksList"></div>
+      </div>
+
+      <!-- View: 广场 -->
+      <div class="view view-plaza" id="viewPlaza">
+        <div class="view-header">
+          <h2>🌐 作品广场</h2>
+          <p>发现其他创作者发布的精彩短剧</p>
+        </div>
+        <div id="plazaContent">
+          <div class="empty" id="plazaEmpty">
+            <div class="icon">🏛️</div>
+            <h3>广场空空如也</h3>
+            <p>还没有人发布作品，快去创作并发布你的第一部短剧吧！</p>
+          </div>
+          <div class="plaza-grid" id="plazaGrid"></div>
+        </div>
+      </div>
+
+      <!-- View: 资产库 -->
+      <div class="view view-asset" id="viewAsset">
+        <div class="view-header">
+          <h2>🖼 资产库</h2>
+          <p>你保存的角色肖像图片</p>
+        </div>
+        <div class="empty" id="assetEmpty">
+          <div class="icon">🖼️</div>
+          <h3>资产库为空</h3>
+          <p>生成短剧后，可以为角色生成肖像并保存到这里</p>
+        </div>
+        <div class="asset-grid" id="assetGrid"></div>
+      </div>
+
+      <!-- View: 会员 -->
+      <div class="view view-vip" id="viewVip">
+        <div class="view-header">
+          <h2>💎 会员中心</h2>
+          <p>管理你的会员订阅</p>
+        </div>
+        <div class="vip-status-card" id="vipPageStatus">
+          <div class="status-none" id="vipPageStatusNone">你当前还不是会员</div>
+          <div id="vipPageStatusActive" style="display:none">
+            <div class="status-active">✅ 会员已生效</div>
+            <div class="expire-text" id="vipPageExpireText"></div>
+          </div>
+          <button class="vip-cta-btn" id="vipPageCtaBtn">开通会员</button>
+        </div>
+      </div>
+
+      <!-- View: 秒杀 -->
+      <div class="view view-seckill" id="viewSeckill">
+        <div class="view-header">
+          <h2>⚡ 限时秒杀</h2>
+          <p id="seckillSubtitle">抢购精选商品，手慢无！</p>
+        </div>
+
+        <!-- 管理端：商品管理面板（仅 admin 可见） -->
+        <div id="seckillAdminPanel" style="display:none;margin-bottom:24px;">
+          <div class="input-area" style="padding:24px;">
+            <label>🔧 秒杀商品管理（管理员）</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+              <input id="skName" placeholder="商品名称" style="padding:12px 16px;border:1px solid rgba(255,255,255,0.06);border-radius:8px;background:rgba(0,0,0,0.3);color:#f0f0f4;font-size:14px;font-family:inherit;outline:none;" />
+              <input id="skPrice" type="number" step="0.01" placeholder="秒杀价" style="padding:12px 16px;border:1px solid rgba(255,255,255,0.06);border-radius:8px;background:rgba(0,0,0,0.3);color:#f0f0f4;font-size:14px;font-family:inherit;outline:none;" />
+              <input id="skOriginalPrice" type="number" step="0.01" placeholder="原价（可选）" style="padding:12px 16px;border:1px solid rgba(255,255,255,0.06);border-radius:8px;background:rgba(0,0,0,0.3);color:#f0f0f4;font-size:14px;font-family:inherit;outline:none;" />
+              <input id="skStock" type="number" placeholder="库存数量" style="padding:12px 16px;border:1px solid rgba(255,255,255,0.06);border-radius:8px;background:rgba(0,0,0,0.3);color:#f0f0f4;font-size:14px;font-family:inherit;outline:none;" />
+            </div>
+            <div style="display:flex;gap:10px;margin-bottom:12px;">
+              <select id="skStatus" style="flex:1;padding:12px 16px;border:1px solid rgba(255,255,255,0.06);border-radius:8px;background:rgba(0,0,0,0.3);color:#f0f0f4;font-size:14px;font-family:inherit;outline:none;">
+                <option value="0">未开始</option>
+                <option value="1" selected>进行中（立即上架）</option>
+              </select>
+              <button class="btn-save" id="skCreateBtn" style="padding:12px 28px;border-radius:8px;">➕ 创建商品</button>
+            </div>
+            <div id="skAdminList" style="margin-top:12px;"></div>
+          </div>
+        </div>
+
+        <!-- 用户端：秒杀商品列表 -->
+        <div id="seckillUserList"></div>
+
+        <!-- 空状态 -->
+        <div class="empty" id="seckillEmpty">
+          <div class="icon">⚡</div>
+          <h3>暂无秒杀活动</h3>
+          <p>当前没有进行中的秒杀商品，请稍后再来看看～</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- ==================== VIP Modal ==================== -->
+  <div class="modal-overlay" id="vipModal">
+    <div class="modal-card">
+      <button class="modal-close" id="vipModalClose">&times;</button>
+      <h2>💎 开通会员</h2>
+      <p class="modal-sub">解锁无限次短剧生成，享受更高质量内容</p>
+
+      <div class="vip-status" id="vipStatusArea">
+        <div class="vip-none" id="vipStatusNone">你当前还不是会员</div>
+        <div id="vipStatusActive" style="display:none">
+          <div class="vip-active">✅ 会员已生效</div>
+          <div class="expire" id="vipExpireText"></div>
+        </div>
+      </div>
+
+      <div class="plan-list" id="planList">
+        <!-- populated by JS -->
+      </div>
+
+      <!-- 支付方式 -->
+      <div class="payment-methods" id="paymentMethods" style="display:none; margin-bottom:16px;">
+        <div style="font-size:13px; color:#888; margin-bottom:8px;">选择支付方式</div>
+        <div style="display:flex; gap:10px;">
+          <div class="pay-option selected" data-pay="balance" id="payBalance">
+            <span style="font-size:18px;">💰</span>
+            <span>余额支付</span>
+          </div>
+          <div class="pay-option" data-pay="wechat" id="payWechat">
+            <span style="font-size:18px;">💚</span>
+            <span>微信支付</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="subscribe-btn" id="subscribeBtn" disabled>请选择方案</button>
+    </div>
+  </div>
+
+  <!-- ==================== Recharge Modal ==================== -->
+  <div class="modal-overlay" id="rechargeModal">
+    <div class="modal-card" style="max-width:420px;">
+      <button class="modal-close" id="rechargeModalClose">&times;</button>
+      <h2>💰 余额充值</h2>
+      <p class="modal-sub">通过微信支付为账户充值</p>
+
+      <div class="plan-list" id="rechargePlans">
+        <div class="plan-item selected" data-amount="50">
+          <div class="icon">🎯</div>
+          <div class="info"><div class="name">¥50</div><div class="desc">常用额度</div></div>
+        </div>
+        <div class="plan-item" data-amount="100">
+          <div class="icon">🚀</div>
+          <div class="info"><div class="name">¥100</div><div class="desc">最受欢迎</div></div>
+        </div>
+        <div class="plan-item" data-amount="200">
+          <div class="icon">🔥</div>
+          <div class="info"><div class="name">¥200</div><div class="desc">超值选择</div></div>
+        </div>
+        <div class="plan-item" data-amount="500">
+          <div class="icon">👑</div>
+          <div class="info"><div class="name">¥500</div><div class="desc">高额用户</div></div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; margin-bottom:16px; align-items:center;">
+        <span style="color:#888; font-size:13px; white-space:nowrap;">自定义金额</span>
+        <div style="flex:1; position:relative;">
+          <span style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:#666;">¥</span>
+          <input id="customAmount" type="number" min="1" max="10000" placeholder="输入金额"
+            style="width:100%; padding:10px 10px 10px 28px; border:1px solid #333; border-radius:8px; background:#0f0f17; color:#e8e8ee; font-size:15px; outline:none;" />
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center; padding:12px 16px; background:#0f0f17; border-radius:10px; margin-bottom:16px;">
+        <span style="font-size:20px;">💚</span>
+        <span style="flex:1; color:#aaa; font-size:14px;">微信支付</span>
+        <span style="color:#52c41a; font-size:13px;">安全快捷</span>
+      </div>
+
+      <button class="subscribe-btn" id="rechargeBtn">立即充值</button>
+    </div>
+  </div>
+
+  <!-- ==================== QR Code Modal ==================== -->
+  <div class="modal-overlay" id="qrModal">
+    <div class="modal-card" style="max-width:420px; text-align:center;">
+      <button class="modal-close" id="qrModalClose">&times;</button>
+      <h2 id="qrTitle">扫码支付</h2>
+      <p class="modal-sub" id="qrDesc">请使用微信扫码完成支付</p>
+      <div id="qrCodeContainer" style="background:#fff;border-radius:12px;padding:20px;display:inline-block;margin:12px auto;">
+        <canvas id="qrCanvas"></canvas>
+      </div>
+      <div style="color:#aaa;font-size:13px;margin:8px 0;">
+        金额：<span style="color:#ffd200;font-weight:700;" id="qrAmount"></span>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;">
+        <span class="step-dot" id="qrStatusDot" style="flex:0;padding:6px 16px;background:#1a1a24;color:#f7971e;">等待扫码</span>
+      </div>
+      <button class="subscribe-btn" id="qrCancelBtn" style="margin-top:16px;background:#2a2a3a;color:#ccc;background-image:none;">取消支付</button>
+    </div>
+  </div>
+
+
+  <!-- ==================== Portrait Generation Dialog ==================== -->
+  <div class="portrait-dialog" id="portraitDialog">
+    <div class="dialog-card">
+      <button class="dialog-close" id="portraitClose">&times;</button>
+      <div class="name-label" id="portraitName">角色名</div>
+      <div class="preview" id="portraitPreview">
+        <div class="placeholder" id="portraitPlaceholder">点击下方按钮生成或上传角色肖像</div>
+        <img id="portraitImage" style="display:none;" />
+      </div>
+      <div class="gen-loading" id="portraitLoading">
+        <div class="spinner"></div>
+        <span>AI 正在绘制角色肖像…</span>
+      </div>
+      <div class="gen-error" id="portraitError"></div>
+      <textarea id="portraitPromptInput" placeholder="可选：输入角色外貌描述（发型、服饰、气质等）"></textarea>
+      <div style="display:flex;gap:10px;margin-bottom:12px;">
+        <button class="gen-btn" id="portraitGenBtn" style="flex:1;">🎨 AI 生成</button>
+        <button class="gen-btn" id="portraitUploadBtn" style="flex:1;background:linear-gradient(135deg,#555,#777);">📤 本地上传</button>
+      </div>
+      <input type="file" id="portraitFileInput" accept="image/*" style="display:none;" />
+      <div id="portraitUploadProgress" style="display:none;padding:8px 12px;background:rgba(255,255,255,0.03);border-radius:8px;font-size:12px;color:rgba(255,255,255,0.4);text-align:center;">上传中…</div>
+    </div>
+  </div>
+  <!-- ==================== Points Shop Modal ==================== -->
+  <div class="modal-overlay" id="pointsModal">
+    <div class="modal-card" style="max-width:500px;">
+      <button class="modal-close" id="pointsModalClose">&times;</button>
+      <h2>🎯 积分商城</h2>
+      <p class="modal-sub" style="margin-bottom:12px;">
+        当前积分：<span id="myPoints" style="color:#ffd200;font-weight:700;">0</span>
+      </p>
+      <div id="pointsShopList"></div>
+      <div id="exchangeResult" style="display:none;margin-top:12px;padding:12px;background:#1a2a1a;border-radius:10px;border:1px solid #2a3a2a;">
+        <div style="color:#52c41a;font-weight:600;margin-bottom:4px;">✅ 兑换成功</div>
+        <div id="exchangeResultText" style="color:#aaa;font-size:13px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== API Client ====================
+    const API_BASE = '/api';
+
+    // Token 管理
+    function getAccessToken() { return localStorage.getItem('access_token') || ''; }
+    function getRefreshToken() { return localStorage.getItem('refresh_token') || ''; }
+    function setTokens(accessToken, refreshToken) {
+      localStorage.setItem('access_token', accessToken);
+      if (refreshToken) localStorage.setItem('refresh_token', refreshToken);
+    }
+    function clearTokens() {
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('refresh_token');
+      localStorage.removeItem('ds_api_key');
+    }
+
+    // 是否正在刷新
+    let isRefreshing = false;
+    let refreshQueue = [];
+
+    function processQueue(err) {
+      refreshQueue.forEach(function(p) {
+        if (err) p.reject(err);
+        else p.resolve();
+      });
+      refreshQueue = [];
+    }
+
+    async function refreshAccessToken() {
+      const refreshToken = getRefreshToken();
+      if (!refreshToken) throw new Error('无刷新令牌');
+
+      const res = await fetch(API_BASE + '/auth/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(function() { return {}; });
+        throw new Error(data.message || '刷新失败');
+      }
+
+      const data = await res.json();
+      if (data.code === 200) {
+        setTokens(data.result.accessToken, data.result.refreshToken);
+        return data.result.accessToken;
+      }
+      throw new Error(data.message || '刷新失败');
+    }
+
+    // 带无感刷新的 fetch
+    async function authFetch(url, options) {
+      options = options || {};
+      options.headers = options.headers || {};
+
+      let token = getAccessToken();
+      if (token) {
+        options.headers['Authorization'] = 'Bearer ' + token;
+      }
+
+      let res = await fetch(url, options);
+
+      // 401 且是 token 过期 -> 尝试刷新
+      if (res.status === 401) {
+        let clone = res.clone();
+        let body = {};
+        try { body = await clone.json(); } catch (e) {}
+
+        if (body.subcode === 'token_expired' && getRefreshToken()) {
+          if (!isRefreshing) {
+            isRefreshing = true;
+            try {
+              var newToken = await refreshAccessToken();
+              isRefreshing = false;
+              processQueue(null);
+              options.headers['Authorization'] = 'Bearer ' + newToken;
+              return fetch(url, options);
+            } catch (err) {
+              isRefreshing = false;
+              processQueue(err);
+              // 刷新失败 -> 跳转登录
+              logout();
+              throw new Error('登录已过期，请重新登录');
+            }
+          } else {
+            // 有其他刷新在进行中，排队等待
+            return new Promise(function(resolve, reject) {
+              refreshQueue.push({ resolve: resolve, reject: reject });
+            }).then(function() {
+              options.headers['Authorization'] = 'Bearer ' + getAccessToken();
+              return fetch(url, options);
+            });
+          }
+        }
+
+        // 不是 token 过期或没有 refreshToken -> 跳登录
+        if (body.subcode === 'refresh_expired' || !getRefreshToken()) {
+          logout();
+          throw new Error('登录已过期，请重新登录');
+        }
+      }
+
+      return res;
+    }
+
+    // ==================== Utils ====================
+    function escapeHtml(text) {
+      if (!text) return '';
+      var d = document.createElement('div');
+      d.textContent = text;
+      return d.innerHTML;
+    }
+
+    function showToast(msg) {
+      var toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(function() { toast.classList.remove('show'); }, 2000);
+    }
+
+    function hideAll() {
+      document.querySelectorAll('.auth-page').forEach(function(el) { el.classList.remove('active'); });
+      document.getElementById('appPage').classList.remove('active');
+    }
+
+    function logout() {
+      clearTokens();
+      hideAll();
+      document.getElementById('loginPage').classList.add('active');
+      document.getElementById('loginUsername').value = '';
+      document.getElementById('loginPassword').value = '';
+    }
+
+    // ==================== Auth API ====================
+    async function login(username, password) {
+      var res = await fetch(API_BASE + '/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      var data = await res.json();
+      if (data.code !== 200) throw new Error(data.message);
+      return data.result;
+    }
+
+    async function register(username, password, nickname, email, code) {
+      var res = await fetch(API_BASE + '/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password, nickname, email, code }),
+      });
+      var data = await res.json();
+      if (data.code !== 200) throw new Error(data.message);
+      return data.result;
+    }
+
+    // ==================== UI Logic ====================
+
+    // --- 页面切换 ---
+    document.getElementById('goRegister').addEventListener('click', function() {
+      document.getElementById('loginPage').classList.remove('active');
+      document.getElementById('registerPage').classList.add('active');
+    });
+    document.getElementById('goLogin').addEventListener('click', function() {
+      document.getElementById('registerPage').classList.remove('active');
+      document.getElementById('loginPage').classList.add('active');
+    });
+
+    // --- 登录 ---
+    function doLogin() {
+      var username = document.getElementById('loginUsername').value.trim();
+      var password = document.getElementById('loginPassword').value;
+      var errEl = document.getElementById('loginError');
+
+      if (!username || !password) {
+        errEl.textContent = '请输入用户名和密码';
+        errEl.classList.add('active');
+        return;
+      }
+
+      document.getElementById('loginBtn').disabled = true;
+      errEl.classList.remove('active');
+
+      login(username, password).then(function(result) {
+        setTokens(result.accessToken, result.refreshToken);
+        enterApp(result.user);
+      }).catch(function(err) {
+        errEl.textContent = err.message;
+        errEl.classList.add('active');
+      }).finally(function() {
+        document.getElementById('loginBtn').disabled = false;
+      });
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', doLogin);
+    document.getElementById('loginPassword').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') doLogin();
+    });
+    document.getElementById('loginUsername').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') document.getElementById('loginPassword').focus();
+    });
+
+    // --- 注册（含邮箱验证码） ---
+    function doRegister() {
+      var email = document.getElementById('registerEmail').value.trim();
+      var username = document.getElementById('registerUsername').value.trim();
+      var nickname = document.getElementById('registerNickname').value.trim();
+      var password = document.getElementById('registerPassword').value;
+      var code = document.getElementById('registerCode').value.trim();
+      var errEl = document.getElementById('registerError');
+
+      if (!email || !email.includes('@')) {
+        errEl.textContent = '请输入有效的邮箱地址';
+        errEl.classList.add('active');
+        return;
+      }
+      if (!username || !password || !code) {
+        errEl.textContent = '请填写所有必填项';
+        errEl.classList.add('active');
+        return;
+      }
+      if (username.length < 3) {
+        errEl.textContent = '用户名至少3个字符';
+        errEl.classList.add('active');
+        return;
+      }
+      if (password.length < 6) {
+        errEl.textContent = '密码至少6个字符';
+        errEl.classList.add('active');
+        return;
+      }
+
+      document.getElementById('registerBtn').disabled = true;
+      errEl.classList.remove('active');
+
+      register(username, password, nickname || undefined, email, code).then(function(result) {
+        setTokens(result.accessToken, result.refreshToken);
+        enterApp(result.user);
+      }).catch(function(err) {
+        errEl.textContent = err.message;
+        errEl.classList.add('active');
+      }).finally(function() {
+        document.getElementById('registerBtn').disabled = false;
+      });
+    }
+
+    // 发送验证码
+    document.getElementById('sendCodeBtn').addEventListener('click', function() {
+      var email = document.getElementById('registerEmail').value.trim();
+      var btn = this;
+      if (!email || !email.includes('@')) {
+        document.getElementById('registerError').textContent = '请先输入有效的邮箱地址';
+        document.getElementById('registerError').classList.add('active');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '发送中…';
+      fetch(API_BASE + '/auth/sendCode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email }),
+      }).then(function(r) { return r.json(); }).then(function(data) {
+        if (data.code === 200) {
+          showToast('验证码已发送到邮箱');
+          var countdown = 60;
+          btn.textContent = countdown + 's';
+          var timer = setInterval(function() {
+            countdown--;
+            if (countdown <= 0) { clearInterval(timer); btn.disabled = false; btn.textContent = '重新发送'; }
+            else { btn.textContent = countdown + 's'; }
+          }, 1000);
+        } else {
+          showToast(data.message || '发送失败');
+          btn.disabled = false;
+          btn.textContent = '重新发送';
+        }
+      }).catch(function() {
+        showToast('发送失败，请稍后重试');
+        btn.disabled = false;
+        btn.textContent = '重新发送';
+      });
+    });
+
+    document.getElementById('registerBtn').addEventListener('click', doRegister);
+    document.getElementById('registerPassword').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') doRegister();
+    });
+
+    // --- 退出 ---
+    document.getElementById('logoutBtn').addEventListener('click', logout);
+
+    // --- 侧边栏导航 ---
+    function switchView(name) {
+      document.querySelectorAll('.view').forEach(function(el) { el.classList.remove('active'); });
+      document.querySelectorAll('.sidebar-item').forEach(function(el) { el.classList.remove('active'); });
+      var viewMap = { create: 'viewCreate', works: 'viewWorks', plaza: 'viewPlaza', asset: 'viewAsset', vip: 'viewVip', seckill: 'viewSeckill' };
+      var el = document.getElementById(viewMap[name]);
+      if (el) el.classList.add('active');
+      var item = document.querySelector('.sidebar-item[data-view="' + name + '"]');
+      if (item) item.classList.add('active');
+      if (name === 'works') loadWorksList();
+      if (name === 'plaza') loadPlazaList();
+      if (name === 'asset') loadAssetList();
+      if (name === 'seckill') loadSeckillView();
+      // 移动端关闭侧边栏
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sidebarOverlay').classList.remove('active');
+    }
+    document.querySelectorAll('.sidebar-item').forEach(function(item) {
+      item.addEventListener('click', function() {
+        switchView(this.getAttribute('data-view'));
+      });
+    });
+    document.getElementById('sidebarToggle').addEventListener('click', function() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('sidebarOverlay').classList.toggle('active');
+    });
+    document.getElementById('sidebarOverlay').addEventListener('click', function() {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sidebarOverlay').classList.remove('active');
+    });
+
+    // --- 作品管理 ---
+    var worksList = document.getElementById('worksList');
+
+    async function loadWorksList() {
+      worksList.innerHTML = '<div style="text-align:center;color:#666;padding:24px;">加载中...</div>';
+      try {
+        var res = await authFetch(API_BASE + '/drama/list');
+        var data = await res.json();
+        if (data.code === 200) {
+          renderWorks(data.result || []);
+        } else {
+          worksList.innerHTML = '<div style="text-align:center;color:#ff4d4f;padding:24px;">' + (data.message || '加载失败') + '</div>';
+        }
+      } catch (err) {
+        worksList.innerHTML = '<div style="text-align:center;color:#ff4d4f;padding:24px;">加载失败: ' + err.message + '</div>';
+      }
+    }
+
+    function renderWorks(works) {
+      if (!works || works.length === 0) {
+        worksList.innerHTML = '<div style="text-align:center;color:#666;padding:40px;"><div style="font-size:40px;margin-bottom:12px;">📭</div><div>还没有作品，快去生成一部吧！</div></div>';
+        return;
+      }
+      worksList.innerHTML = '';
+      works.forEach(function(w) {
+        var scenes = [];
+        try { var sc = JSON.parse(w.scriptContent || '{}'); scenes = sc.scenes || []; } catch(e) {}
+        var sceneCount = scenes.length || '?';
+        var date = w.createdAt ? new Date(w.createdAt).toLocaleDateString('zh-CN') : '';
+        var statusLabel = w.status === 'published' ? '🌟 已发布' : '📄 草稿';
+        var statusColor = w.status === 'published' ? '#52c41a' : '#ffd200';
+        var statusBg = w.status === 'published' ? '#1a3a1a' : '#2a2a1a';
+        var div = document.createElement('div');
+        div.className = 'plan-item';
+        div.style.marginBottom = '8px';
+        div.innerHTML =
+          '<div class="icon">🎬</div>' +
+          '<div class="info">' +
+            '<div class="name">' + (w.title || '未命名') + '</div>' +
+            '<div class="desc">' + (w.meta || '') + ' · ' + sceneCount + '幕 · ' + date + '</div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:8px;">' +
+            '<span style="padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600;background:' + statusBg + ';color:' + statusColor + ';">' + statusLabel + '</span>' +
+            '<button class="subscribe-btn" style="padding:6px 12px;font-size:12px;width:auto;background:#2a2a3a;color:#ccc;background-image:none;">查看</button>' +
+            '<button class="subscribe-btn" data-del="1" style="padding:6px 12px;font-size:12px;width:auto;background:#2a1a1a;color:#ff4d4f;background-image:none;">删除</button>' +
+          '</div>';
+        div.querySelector('button[data-del]').addEventListener('click', async function(e) {
+          e.stopPropagation();
+          if (!confirm('确认删除《' + (w.title || '未命名') + '》？')) return;
+          try {
+            var delRes = await authFetch(API_BASE + '/drama/delete?id=' + w.id, { method: 'DELETE' });
+            var delData = await delRes.json();
+            if (delData.code === 200) {
+              showToast('删除成功');
+              loadWorksList();
+            } else {
+              showToast(delData.message || '删除失败');
+            }
+          } catch(err) {
+            showToast('删除失败: ' + err.message);
+          }
+        });
+        div.querySelector('button:not([data-del])').addEventListener('click', function() {
+          viewDramaDetail(w);
+        });
+        worksList.appendChild(div);
+      });
+    }
+
+    function viewDramaDetail(drama) {
+      switchView('create');
+      currentDramaData = null;
+      currentDramaId = null;
+      // 加载到主界面展示
+      try {
+        var sc = JSON.parse(drama.scriptContent || '{}');
+        // 加载分镜图
+        var storedImages = {};
+        try {
+          var imgArr = JSON.parse(drama.sceneImagesJson || '[]');
+          if (Array.isArray(imgArr)) {
+            imgArr.forEach(function(item) {
+              if (item.sceneNumber && item.imageUrl) storedImages[item.sceneNumber] = item.imageUrl;
+            });
+          }
+        } catch(e) {}
+        sc.sceneImages = storedImages;
+        currentDramaData = sc;
+        currentDramaId = drama.id;
+        document.getElementById('promptInput').value = drama.prompt || '';
+        document.getElementById('dramaTitle').textContent = drama.title || '';
+        document.getElementById('dramaMeta').textContent = drama.meta || '';
+        renderDrama(sc);
+        document.getElementById('resultArea').classList.add('active');
+        document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // 更新状态徽标
+        var badge = document.getElementById('dramaStatusBadge');
+        if (drama.status === 'published') {
+          badge.textContent = '🌟 已发布';
+          badge.style.background = '#1a3a1a';
+          badge.style.color = '#52c41a';
+        } else {
+          badge.textContent = '📄 草稿';
+          badge.style.background = '#2a2a1a';
+          badge.style.color = '#ffd200';
+        }
+        document.getElementById('saveDramaBtn').style.display = 'none';
+        document.getElementById('publishDramaBtn').style.display = 'none';
+        showToast('已加载作品: ' + drama.title);
+      } catch(e) {
+        showToast('作品数据异常');
+      }
+    }
+
+    // --- 进入主应用 ---
+    function enterApp(user) {
+      hideAll();
+      document.getElementById('appPage').classList.add('active');
+      document.getElementById('sidebarUserDisplay').textContent = (user.nickname || user.username) + ' 👋';
+      // 默认显示创作视图
+      switchView('create');
+      // 加载会员和积分状态
+      loadVipStatus();
+      loadPointsInfo();
+    }
+
+    async function loadVipStatus() {
+      try {
+        var res = await authFetch(API_BASE + '/vip/status');
+        var data = await res.json();
+        if (data.code === 200) {
+          var r = data.result;
+          var m = r.membership || r;
+          if (m.isActive) {
+            var planInfo = vipPlans[m.plan];
+            vipBadge.className = 'badge badge-vip active';
+            vipBadge.textContent = planInfo ? planInfo.icon + ' ' + planInfo.name : '💎 会员';
+          }
+          if (r.balance !== undefined) updateBalance(r.balance);
+          if (r.points !== undefined) updatePoints(r.points);
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    // ==================== Token Refresh on Load ====================
+    // 如果本地有 refresh_token，启动时尝试静默刷新
+    async function trySilentLogin() {
+      var rt = getRefreshToken();
+      if (!rt) return false;
+
+      try {
+        var newToken = await refreshAccessToken();
+        // 用新 token 获取用户信息
+        var res = await fetch(API_BASE + '/auth/me', {
+          headers: { 'Authorization': 'Bearer ' + newToken }
+        });
+        if (res.ok) {
+          var data = await res.json();
+          if (data.code === 200) {
+            enterApp(data.result);
+            return true;
+          }
+        }
+      } catch (e) {
+        console.log('静默登录失败:', e.message);
+      }
+      clearTokens();
+      return false;
+    }
+
+    // ==================== VIP / Membership ====================
+    var vipModal = document.getElementById('vipModal');
+    var vipBadge = document.getElementById('vipBadge');
+    var vipStatusNone = document.getElementById('vipStatusNone');
+    var vipStatusActive = document.getElementById('vipStatusActive');
+    var vipExpireText = document.getElementById('vipExpireText');
+    var planList = document.getElementById('planList');
+    var subscribeBtn = document.getElementById('subscribeBtn');
+    var paymentMethods = document.getElementById('paymentMethods');
+    var payBalance = document.getElementById('payBalance');
+    var payWechat = document.getElementById('payWechat');
+    var selectedPayment = 'balance';
+
+    // 积分相关
+    var pointsBadge = document.getElementById('pointsBadge');
+    var pointsModal = document.getElementById('pointsModal');
+    var pointsShopList = document.getElementById('pointsShopList');
+    var myPointsEl = document.getElementById('myPoints');
+    var exchangeResult = document.getElementById('exchangeResult');
+    var exchangeResultText = document.getElementById('exchangeResultText');
+
+    pointsBadge.addEventListener('click', function() { openPointsShop(); });
+    document.getElementById('pointsModalClose').addEventListener('click', function() { pointsModal.classList.remove('active'); exchangeResult.style.display = 'none'; });
+    pointsModal.addEventListener('click', function(e) { if (e.target === pointsModal) { pointsModal.classList.remove('active'); exchangeResult.style.display = 'none'; } });
+
+    async function openPointsShop() {
+      pointsModal.classList.add('active');
+      exchangeResult.style.display = 'none';
+      // 加载积分和商品
+      try {
+        var pRes = await authFetch(API_BASE + '/points/my');
+        var pData = await pRes.json();
+        if (pData.code === 200) {
+          myPointsEl.textContent = pData.result.points || 0;
+          updatePoints(pData.result.points || 0);
+        }
+      } catch (e) {}
+
+      try {
+        var sRes = await fetch(API_BASE + '/points/shop');
+        var sData = await sRes.json();
+        if (sData.code === 200) {
+          renderPointsShop(sData.result);
+        }
+      } catch (e) {}
+    }
+
+    function renderPointsShop(items) {
+      pointsShopList.innerHTML = '';
+      if (!items || items.length === 0) {
+        pointsShopList.innerHTML = '<div style="text-align:center;color:#666;padding:24px;">暂无商品</div>';
+        return;
+      }
+      items.forEach(function(item) {
+        var div = document.createElement('div');
+        div.className = 'plan-item';
+        div.innerHTML =
+          '<div class="icon">🎟️</div>' +
+          '<div class="info">' +
+            '<div class="name">' + item.name + '</div>' +
+            '<div class="desc">' + (item.description || '') + '</div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:8px;">' +
+            '<div class="price" style="font-size:14px;">' + item.price + ' 积分</div>' +
+          '</div>' +
+          '<button class="subscribe-btn" style="padding:6px 14px;font-size:12px;width:auto;" data-itemid="' + item.id + '">兑换</button>';
+        div.querySelector('button').addEventListener('click', function() {
+          doExchange(item);
+        });
+        pointsShopList.appendChild(div);
+      });
+    }
+
+    async function doExchange(item) {
+      var btn = pointsShopList.querySelector('button[data-itemid="' + item.id + '"]');
+      if (btn) { btn.disabled = true; btn.textContent = '兑换中…'; }
+
+      var idempotentKey = 'ex_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      try {
+        var res = await authFetch(API_BASE + '/points/exchange', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ itemId: item.id, idempotentKey: idempotentKey }),
+        });
+        var data = await res.json();
+        if (data.code === 200) {
+          var r = data.result;
+          exchangeResult.style.display = 'block';
+          exchangeResultText.textContent = r.message || '兑换成功！消耗 ' + (r.spentPoints || item.price) + ' 积分';
+          if (r.remainingPoints !== undefined) {
+            myPointsEl.textContent = r.remainingPoints;
+            updatePoints(r.remainingPoints);
+          }
+        } else {
+          showToast(data.message || '兑换失败');
+        }
+      } catch (err) {
+        showToast('兑换失败: ' + err.message);
+      }
+      if (btn) { btn.disabled = false; btn.textContent = '兑换'; }
+    }
+
+    // 余额相关
+    var balanceBadge = document.getElementById('balanceBadge');
+    var rechargeModal = document.getElementById('rechargeModal');
+    var rechargePlans = document.getElementById('rechargePlans');
+    var customAmount = document.getElementById('customAmount');
+    var rechargeBtn = document.getElementById('rechargeBtn');
+    var selectedRechargeAmount = 50;
+
+    var selectedPlan = null;
+    var vipPlans = {};
+
+    // 余额点击充值
+    balanceBadge.addEventListener('click', function() { openRechargeModal(); });
+
+    // 充值弹窗
+    document.getElementById('rechargeModalClose').addEventListener('click', function() { rechargeModal.classList.remove('active'); });
+    rechargeModal.addEventListener('click', function(e) { if (e.target === rechargeModal) rechargeModal.classList.remove('active'); });
+
+    // 充值方案选择
+    rechargePlans.querySelectorAll('.plan-item').forEach(function(el) {
+      el.addEventListener('click', function() {
+        rechargePlans.querySelectorAll('.plan-item').forEach(function(p) { p.classList.remove('selected'); });
+        el.classList.add('selected');
+        selectedRechargeAmount = parseInt(el.getAttribute('data-amount'));
+        customAmount.value = '';
+      });
+    });
+
+    // 自定义金额
+    customAmount.addEventListener('input', function() {
+      var val = parseFloat(this.value);
+      if (val > 0) {
+        rechargePlans.querySelectorAll('.plan-item').forEach(function(p) { p.classList.remove('selected'); });
+        selectedRechargeAmount = val;
+        rechargeBtn.textContent = '立即充值 ¥' + val.toFixed(2);
+      } else {
+        rechargeBtn.textContent = '立即充值';
+      }
+    });
+
+    function openRechargeModal() {
+      rechargeModal.classList.add('active');
+      selectedRechargeAmount = 50;
+      customAmount.value = '';
+      rechargePlans.querySelectorAll('.plan-item').forEach(function(p) { p.classList.remove('selected'); });
+      rechargePlans.querySelector('[data-amount="50"]').classList.add('selected');
+      rechargeBtn.textContent = '立即充值 ¥50.00';
+      rechargeBtn.disabled = false;
+    }
+
+    // ==================== QR Code Payment ====================
+    var qrModal = document.getElementById('qrModal');
+    var qrCanvas = document.getElementById('qrCanvas');
+    var qrTitle = document.getElementById('qrTitle');
+    var qrDesc = document.getElementById('qrDesc');
+    var qrAmount = document.getElementById('qrAmount');
+    var qrStatusDot = document.getElementById('qrStatusDot');
+    var qrCancelBtn = document.getElementById('qrCancelBtn');
+    var qrPollTimer = null;
+
+    document.getElementById('qrModalClose').addEventListener('click', closeQRModal);
+    qrCancelBtn.addEventListener('click', closeQRModal);
+    qrModal.addEventListener('click', function(e) { if (e.target === qrModal) closeQRModal(); });
+
+    function closeQRModal() {
+      qrModal.classList.remove('active');
+      if (qrPollTimer) { clearInterval(qrPollTimer); qrPollTimer = null; }
+    }
+
+    function showQRCode(qrData, title, amount, orderId) {
+      qrTitle.textContent = title;
+      qrAmount.textContent = amount;
+      qrDesc.textContent = '请使用微信扫码完成支付';
+      qrStatusDot.textContent = '等待扫码';
+      qrStatusDot.className = 'step-dot';
+      qrStatusDot.style.cssText = 'flex:0;padding:6px 16px;background:#1a1a24;color:#f7971e;';
+      document.getElementById('qrCodeContainer').innerHTML = '<canvas id="qrCanvas"></canvas>';
+      new QRCode(document.getElementById('qrCanvas'), { text: qrData, width: 200, height: 200 });
+      qrModal.classList.add('active');
+      // 轮询支付状态
+      if (qrPollTimer) clearInterval(qrPollTimer);
+      qrPollTimer = setInterval(function() { pollPayStatus(orderId); }, 3000);
+    }
+
+    async function pollPayStatus(orderId) {
+      try {
+        var res = await authFetch(API_BASE + '/pay/query?orderId=' + orderId);
+        var data = await res.json();
+        if (data.code === 200) {
+          if (data.result.status === 'success') {
+            clearInterval(qrPollTimer);
+            qrPollTimer = null;
+            qrStatusDot.textContent = '✅ 支付成功';
+            qrStatusDot.style.background = '#1a3a1a';
+            qrStatusDot.style.color = '#52c41a';
+            setTimeout(function() {
+              closeQRModal();
+              showToast('支付成功！');
+              // 刷新余额
+              authFetch(API_BASE + '/vip/status').then(function(r) { return r.json(); }).then(function(d) {
+                if (d.code === 200 && d.result.balance !== undefined) updateBalance(d.result.balance);
+              }).catch(function(){});
+            }, 1500);
+          }
+        }
+      } catch(e) {}
+    }
+
+    // 充值（走 XorPay 扫码）
+    rechargeBtn.addEventListener('click', async function() {
+      var amount = parseFloat(customAmount.value) || selectedRechargeAmount;
+      if (!amount || amount <= 0) { showToast('请输入有效金额'); return; }
+      rechargeBtn.disabled = true;
+      rechargeBtn.textContent = '正在创建订单…';
+      try {
+        var res = await authFetch(API_BASE + '/wallet/recharge', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ amount: amount }),
+        });
+        var data = await res.json();
+        if (data.code === 200) {
+          rechargeModal.classList.remove('active');
+          showQRCode(data.result.qrcode, '余额充值', '¥' + amount.toFixed(2), data.result.orderId);
+        } else {
+          showToast(data.message || '创建订单失败');
+          rechargeBtn.disabled = false;
+          rechargeBtn.textContent = '重试';
+        }
+      } catch (err) {
+        showToast('充值失败: ' + err.message);
+        rechargeBtn.disabled = false;
+      }
+    });
+
+    function updateBalance(balance) {
+      balanceBadge.textContent = '¥ ' + (balance || 0).toFixed(2);
+    }
+
+    function updatePoints(points) {
+      pointsBadge.textContent = '🎯 ' + (points || 0) + ' 积分';
+    }
+
+    async function loadPointsInfo() {
+      try {
+        var res = await authFetch(API_BASE + '/points/my');
+        var data = await res.json();
+        if (data.code === 200 && data.result.points !== undefined) {
+          updatePoints(data.result.points);
+        }
+      } catch (e) {}
+    }
+
+    // 积分商城弹窗
+
+    // 支付方式切换
+    payBalance.addEventListener('click', function() {
+      payBalance.classList.add('selected');
+      payWechat.classList.remove('selected');
+      selectedPayment = 'balance';
+    });
+    payWechat.addEventListener('click', function() {
+      payWechat.classList.add('selected');
+      payBalance.classList.remove('selected');
+      selectedPayment = 'wechat';
+    });
+
+    vipBadge.addEventListener('click', function() { openVipModal(); });
+    document.getElementById('vipPageCtaBtn').addEventListener('click', function() { openVipModal(); });
+    document.getElementById('vipModalClose').addEventListener('click', function() { vipModal.classList.remove('active'); });
+    vipModal.addEventListener('click', function(e) { if (e.target === vipModal) vipModal.classList.remove('active'); });
+
+    async function openVipModal() {
+      vipModal.classList.add('active');
+      selectedPlan = null;
+      selectedPayment = 'balance';
+      payBalance.classList.add('selected');
+      payWechat.classList.remove('selected');
+      subscribeBtn.disabled = true;
+      subscribeBtn.textContent = '请选择方案';
+      paymentMethods.style.display = 'none';
+
+      try {
+        var planRes = await fetch(API_BASE + '/vip/plans');
+        var planData = await planRes.json();
+        if (planData.code === 200) vipPlans = planData.result;
+
+        var statusRes = await authFetch(API_BASE + '/vip/status');
+        var statusData = await statusRes.json();
+        var vipData = statusData.result;
+        renderVipStatus(vipData.membership || vipData);
+        renderPlans(vipData.membership || vipData);
+        if (vipData.balance !== undefined) updateBalance(vipData.balance);
+      } catch (err) {
+        showToast('获取会员信息失败');
+      }
+    }
+
+    function renderVipStatus(membership) {
+      if (membership && membership.isActive) {
+        vipStatusNone.style.display = 'none';
+        vipStatusActive.style.display = 'block';
+        var planInfo = vipPlans[membership.plan];
+        var planName = planInfo ? planInfo.icon + ' ' + planInfo.name : membership.plan;
+        vipExpireText.textContent = planName + ' · 到期: ' + new Date(membership.expireAt).toLocaleDateString('zh-CN');
+        vipBadge.className = 'badge badge-vip active';
+        vipBadge.textContent = planInfo ? planInfo.icon + ' ' + planInfo.name : '💎 会员';
+        // 同步 VIP 页面
+        document.getElementById('vipPageStatusNone').style.display = 'none';
+        document.getElementById('vipPageStatusActive').style.display = 'block';
+        document.getElementById('vipPageExpireText').textContent = planName + ' · 到期: ' + new Date(membership.expireAt).toLocaleDateString('zh-CN');
+      } else {
+        vipStatusNone.style.display = 'block';
+        vipStatusActive.style.display = 'none';
+        vipBadge.className = 'badge badge-vip inactive';
+        vipBadge.textContent = '💎 开通会员';
+        // 同步 VIP 页面
+        document.getElementById('vipPageStatusNone').style.display = 'block';
+        document.getElementById('vipPageStatusActive').style.display = 'none';
+      }
+    }
+
+    function renderPlans(membership) {
+      planList.innerHTML = '';
+      Object.keys(vipPlans).forEach(function(key) {
+        var plan = vipPlans[key];
+        var isCurrent = membership && membership.isActive && membership.plan === key;
+        var item = document.createElement('div');
+        item.className = 'plan-item' + (selectedPlan === key ? ' selected' : '');
+        if (isCurrent) item.style.opacity = '0.4';
+        item.innerHTML =
+          '<div class="icon">' + plan.icon + '</div>' +
+          '<div class="info">' +
+            '<div class="name">' + plan.name + (isCurrent ? ' (当前方案)' : '') + '</div>' +
+            '<div class="desc">' + plan.durationDays + '天 · 无限次生成</div>' +
+          '</div>' +
+          '<div class="price">¥' + plan.price + '<small>/' + (key === 'yearly' ? '年' : key === 'quarterly' ? '季' : '月') + '</small></div>';
+        item.addEventListener('click', function() {
+          if (isCurrent) return;
+          document.querySelectorAll('.plan-item').forEach(function(el) { el.classList.remove('selected'); });
+          item.classList.add('selected');
+          selectedPlan = key;
+          paymentMethods.style.display = 'block';
+          subscribeBtn.disabled = false;
+          subscribeBtn.textContent = (membership && membership.isActive ? '续费 ' : '开通 ') + plan.name + ' · ¥' + plan.price;
+        });
+        planList.appendChild(item);
+      });
+    }
+
+    subscribeBtn.addEventListener('click', async function() {
+      if (!selectedPlan) return;
+
+      // 微信支付：走 XorPay 扫码
+      if (selectedPayment === 'wechat') {
+        subscribeBtn.disabled = true;
+        subscribeBtn.textContent = '正在创建订单…';
+        try {
+          var res = await authFetch(API_BASE + '/pay/vip', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ plan: selectedPlan }),
+          });
+          var data = await res.json();
+          if (data.code === 200) {
+            vipModal.classList.remove('active');
+            showQRCode(data.result.qrcode, data.result.planName, '¥' + data.result.amount.toFixed(2), data.result.orderId);
+          } else {
+            showToast(data.message || '创建订单失败');
+            subscribeBtn.disabled = false;
+            subscribeBtn.textContent = '重试';
+          }
+        } catch (err) {
+          showToast('支付失败: ' + err.message);
+          subscribeBtn.disabled = false;
+        }
+        return;
+      }
+
+      // 余额支付
+      subscribeBtn.disabled = true;
+      subscribeBtn.textContent = '处理中…';
+      try {
+        var res = await authFetch(API_BASE + '/vip/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ plan: selectedPlan, payment: selectedPayment }),
+        });
+        var data = await res.json();
+        if (data.code === 200) {
+          showToast(data.message);
+          if (data.result && data.result.balance !== undefined) updateBalance(data.result.balance);
+          var sRes = await authFetch(API_BASE + '/vip/status');
+          var sData = await sRes.json();
+          var vipData = sData.result;
+          renderVipStatus(vipData.membership || vipData);
+          renderPlans(vipData.membership || vipData);
+          if (vipData.balance !== undefined) updateBalance(vipData.balance);
+        } else {
+          showToast(data.message || '开通失败');
+          if (data.result && data.result.needRecharge) {
+            rechargeModal.classList.add('active');
+            customAmount.value = data.result.needRecharge;
+            selectedRechargeAmount = parseFloat(data.result.needRecharge);
+            rechargeBtn.textContent = '立即充值 ¥' + parseFloat(data.result.needRecharge).toFixed(2);
+          }
+          subscribeBtn.disabled = false;
+          subscribeBtn.textContent = '重试';
+        }
+      } catch (err) {
+        showToast('开通失败: ' + err.message);
+        subscribeBtn.disabled = false;
+      }
+    });
+
+    // ==================== Drama Generation ====================
+    var promptInput = document.getElementById('promptInput');
+    var generateBtn = document.getElementById('generateBtn');
+    var loadingBar = document.getElementById('loadingBar');
+    var loadingText = document.getElementById('loadingText');
+    var stepBar = document.getElementById('stepBar');
+    var resultArea = document.getElementById('resultArea');
+    var emptyState = document.getElementById('emptyState');
+    var dramaTitle = document.getElementById('dramaTitle');
+    var dramaMeta = document.getElementById('dramaMeta');
+    var errMsg = document.getElementById('errorMsg');
+    var apiKeyInput = document.getElementById('apiKeyInput');
+    var apiKeySection = document.getElementById('apiKeySection');
+
+    // API Key
+    if (localStorage.getItem('ds_api_key')) {
+      apiKeyInput.value = localStorage.getItem('ds_api_key');
+    }
+    document.getElementById('saveKeyBtn').addEventListener('click', function() {
+      var key = apiKeyInput.value.trim();
+      if (key) {
+        localStorage.setItem('ds_api_key', key);
+        showToast('API Key 已保存');
+      }
+    });
+    apiKeyInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') document.getElementById('saveKeyBtn').click();
+    });
+
+    function animateSteps(onDone) {
+      var steps = ['构思剧本', '生成分镜', '撰写对白', '渲染完成'];
+      var dots = document.querySelectorAll('.step-dot');
+      var i = 0;
+      dots.forEach(function(el) { el.classList.remove('active', 'done'); });
+      function tick() {
+        if (i > 0) { dots[i - 1].classList.remove('active'); dots[i - 1].classList.add('done'); }
+        if (i < dots.length) {
+          dots[i].classList.add('active');
+          document.getElementById('loadingText').textContent = 'AI 正在' + steps[i] + '…';
+          i++;
+          setTimeout(tick, 700 + Math.random() * 500);
+        } else { if (onDone) onDone(); }
+      }
+      tick();
+    }
+
+    function renderDrama(drama) {
+      var container = document.getElementById('sceneContainer');
+      container.innerHTML = '';
+
+      var dramaTitle = document.getElementById('dramaTitle').textContent || '未命名';
+
+      // 渲染角色卡片
+      var characters = drama.characters || [];
+      var actors = new Set();
+      if (drama.scenes) {
+        drama.scenes.forEach(function(s) {
+          if (s.shots) {
+            s.shots.forEach(function(st) {
+              if (st.actor && st.actor !== '旁白') actors.add(st.actor);
+            });
+          }
+        });
+      }
+
+      if (characters.length > 0) {
+        var charHtml = '<div class="character-bar"><span class="label">🎭 角色：</span>';
+        characters.forEach(function(ch) {
+          var appearanceDesc = ch.appearance || '';
+          charHtml += '<button class="char-btn" data-char="' + ch.name + '" data-appearance="' + escapeHtml(appearanceDesc) + '">';
+          charHtml += '<span>🎨</span> ' + escapeHtml(ch.name);
+          if (ch.gender) charHtml += ' <span style="color:rgba(255,255,255,0.3);font-weight:400;">(' + escapeHtml(ch.gender) + ')</span>';
+          charHtml += '</button>';
+        });
+        // 也加旧模式角色
+        actors.forEach(function(name) {
+          var exists = characters.some(function(ch) { return ch.name === name; });
+          if (!exists) {
+            charHtml += '<button class="char-btn" data-char="' + name + '" data-appearance=""><span>🎨</span> ' + escapeHtml(name) + '</button>';
+          }
+        });
+        charHtml += '</div>';
+        container.innerHTML = charHtml;
+
+        // 角色详情列表
+        var detailHtml = '';
+        characters.forEach(function(ch) {
+          detailHtml += '<div style="background:rgba(18,18,24,0.5);border:1px solid rgba(255,255,255,0.04);border-radius:var(--radius-md,12px);padding:14px 18px;margin-bottom:10px;display:flex;align-items:center;gap:14px;">';
+          detailHtml += '<div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,rgba(247,151,30,0.2),rgba(255,210,0,0.1));display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🧑</div>';
+          detailHtml += '<div style="flex:1;min-width:0;">';
+          detailHtml += '<div style="font-weight:700;color:#fff;font-size:14px;">' + escapeHtml(ch.name) + '</div>';
+          if (ch.appearance) detailHtml += '<div style="font-size:12px;color:rgba(255,255,255,0.35);margin-top:2px;">' + escapeHtml(ch.appearance) + '</div>';
+          detailHtml += '</div>';
+          if (ch.personality) detailHtml += '<div style="font-size:11px;color:rgba(255,255,255,0.2);padding:4px 10px;background:rgba(255,255,255,0.03);border-radius:20px;white-space:nowrap;">' + escapeHtml(ch.personality) + '</div>';
+          detailHtml += '</div>';
+        });
+        if (characters.length > 0) {
+          var detailWrap = document.createElement('div');
+          detailWrap.style.marginBottom = '20px';
+          detailWrap.innerHTML = detailHtml;
+          container.appendChild(detailWrap);
+        }
+      } else if (actors.size > 0) {
+        var charBar = '<div class="character-bar"><span class="label">🎭 角色：</span>';
+        actors.forEach(function(name) {
+          charBar += '<button class="char-btn" data-char="' + name + '" data-appearance=""><span>🎨</span> ' + escapeHtml(name) + '</button>';
+        });
+        charBar += '</div>';
+        container.innerHTML = charBar;
+      }
+
+      // 渲染场景
+      var sceneImages = drama.sceneImages || {};
+      drama.scenes.forEach(function(scene) {
+        var div = document.createElement('div');
+        div.className = 'scene';
+        // 场景图
+        var sceneImg = '';
+        var imgUrl = sceneImages[scene.number];
+        if (imgUrl) {
+          sceneImg = '<div style="margin-bottom:16px;border-radius:12px;overflow:hidden;background:rgba(0,0,0,0.3);aspect-ratio:16/9;position:relative;">' +
+            '<img src="' + escapeHtml(imgUrl) + '" alt="' + escapeHtml(scene.title || '') + '" style="width:100%;height:100%;object-fit:cover;display:block;" loading="lazy" />' +
+            '</div>';
+        }
+        var html = sceneImg;
+        html += '<span class="scene-number">第 ' + scene.number + ' 幕</span>';
+        if (scene.title) html += '<div class="scene-title">' + escapeHtml(scene.title) + '</div>';
+        if (scene.location) html += '<div class="scene-location">📍 ' + escapeHtml(scene.location) + '</div>';
+        if (scene.description) html += '<div class="scene-description">' + escapeHtml(scene.description) + '</div>';
+        if (scene.shots) {
+          scene.shots.forEach(function(shot) {
+            html += '<div class="shot">';
+            if (shot.actor) html += '<div class="actor">' + escapeHtml(shot.actor) + ' <span class="emotion">' + escapeHtml(shot.emotion || '') + '</span></div>';
+            if (shot.dialogue) html += '<div class="dialogue">' + escapeHtml(shot.dialogue) + '</div>';
+            html += '</div>';
+          });
+        }
+        div.innerHTML = html;
+        container.appendChild(div);
+      });
+
+      // 绑定角色按钮事件
+      container.querySelectorAll('.char-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          var appearance = this.getAttribute('data-appearance') || '';
+          openPortraitDialog(this.getAttribute('data-char'), currentDramaId, dramaTitle, appearance);
+        });
+      });
+    }
+
+    async function handleGenerate() {
+      var prompt = promptInput.value.trim();
+      if (!prompt) {
+        promptInput.style.borderColor = '#ff4d4f';
+        setTimeout(function() { promptInput.style.borderColor = ''; }, 1000);
+        promptInput.focus();
+        return;
+      }
+
+      var apiKey = localStorage.getItem('ds_api_key') || '';
+
+      resultArea.classList.remove('active');
+      emptyState.style.display = 'none';
+      errMsg.classList.remove('active');
+      errMsg.style.display = 'none';
+      generateBtn.disabled = true;
+      loadingBar.classList.add('active');
+      stepBar.classList.add('active');
+
+      // 重置分镜数据
+      refImages = {};
+      document.getElementById('sceneGenArea').style.display = 'none';
+
+      animateSteps();
+
+      try {
+        var res = await authFetch(API_BASE + '/drama/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: prompt, apiKey: apiKey }),
+        });
+
+        if (!res.ok) {
+          var errData = await res.json().catch(function() { return {}; });
+          throw new Error(errData.message || '请求失败 (' + res.status + ')');
+        }
+
+        var data = await res.json();
+        if (data.code !== 200) throw new Error(data.message || '生成失败');
+
+        var drama = data.result;
+
+        var dots = document.querySelectorAll('.step-dot');
+        dots.forEach(function(el) { el.classList.remove('active'); el.classList.add('done'); });
+        loadingText.textContent = '生成完成！';
+
+        setTimeout(function() {
+          loadingBar.classList.remove('active');
+          stepBar.classList.remove('active');
+          generateBtn.disabled = false;
+
+          dramaTitle.textContent = drama.title;
+          dramaMeta.textContent = drama.meta || '';
+          renderDrama(drama);
+          resultArea.classList.add('active');
+          resultArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          switchView('create');
+          showSaveButton(drama);
+          // 直接展开分镜生成区
+          document.getElementById('sceneGenArea').style.display = 'block';
+          renderSceneGenView();
+        }, 500);
+
+      } catch (err) {
+        console.error('生成失败:', err);
+        loadingBar.classList.remove('active');
+        stepBar.classList.remove('active');
+        generateBtn.disabled = false;
+
+        // 如果是登录过期，已经跳转了
+        if (err.message === '登录已过期，请重新登录') return;
+
+        errMsg.textContent = '生成失败：' + err.message;
+        errMsg.style.display = 'block';
+        errMsg.classList.add('active');
+      }
+    }
+
+    generateBtn.addEventListener('click', handleGenerate);
+    promptInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') handleGenerate();
+    });
+
+    document.querySelectorAll('.tip').forEach(function(tip) {
+      tip.addEventListener('click', function() {
+        promptInput.value = tip.textContent;
+        handleGenerate();
+      });
+    });
+
+    // ==================== 保存 / 发布 / 广场 ====================
+    var currentDramaData = null;
+    var currentDramaId = null;
+
+    var saveBtn = document.getElementById('saveDramaBtn');
+    var publishBtn = document.getElementById('publishDramaBtn');
+    var sceneGenArea = document.getElementById('sceneGenArea');
+    var sceneGenList = document.getElementById('sceneGenList');
+    var dramaStatusBadge = document.getElementById('dramaStatusBadge');
+
+    function showSaveButton(dramaData) {
+      currentDramaData = dramaData;
+      currentDramaId = null;
+      saveBtn.style.display = 'inline-block';
+      publishBtn.style.display = 'none';
+      dramaStatusBadge.textContent = '🎬 AI 生成';
+      dramaStatusBadge.style.background = '#2a2a3a';
+      dramaStatusBadge.style.color = '#f7971e';
+    }
+
+    saveBtn.addEventListener('click', async function() {
+      if (!currentDramaData) return;
+      saveBtn.disabled = true;
+      saveBtn.textContent = '保存中…';
+      try {
+        var prompt = document.getElementById('promptInput').value.trim();
+        // 收集所有场景的分镜图
+        var sceneImgs = [];
+        var scenesData = currentDramaData.scenes || [];
+        var sceneImagesData = currentDramaData.sceneImages || {};
+        scenesData.forEach(function(s, idx) {
+          var num = s.number || (idx + 1);
+          if (sceneImagesData[num]) {
+            sceneImgs.push({ sceneNumber: num, imageUrl: sceneImagesData[num] });
+          }
+        });
+        var res = await authFetch(API_BASE + '/drama/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: prompt, dramaScript: currentDramaData, sceneImages: sceneImgs }),
+        });
+        var data = await res.json();
+        if (data.code === 200) {
+          currentDramaId = data.result.id;
+          showToast('保存成功！');
+          saveBtn.style.display = 'none';
+          publishBtn.style.display = 'inline-block';
+          dramaStatusBadge.textContent = '📄 草稿';
+          dramaStatusBadge.style.background = '#2a2a1a';
+          dramaStatusBadge.style.color = '#ffd200';
+        } else {
+          showToast(data.message || '保存失败');
+        }
+      } catch (err) {
+        showToast('保存失败: ' + err.message);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '💾 保存作品';
+      }
+    });
+
+    publishBtn.addEventListener('click', async function() {
+      if (!currentDramaId) return;
+      publishBtn.disabled = true;
+      publishBtn.textContent = '发布中…';
+      try {
+        var res = await authFetch(API_BASE + '/drama/publish', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: currentDramaId }),
+        });
+        var data = await res.json();
+        if (data.code === 200) {
+          showToast('🎉 发布成功！作品已出现在广场');
+          publishBtn.style.display = 'none';
+          dramaStatusBadge.textContent = '🌟 已发布';
+          dramaStatusBadge.style.background = '#1a3a1a';
+          dramaStatusBadge.style.color = '#52c41a';
+        } else {
+          showToast(data.message || '发布失败');
+        }
+      } catch (err) {
+        showToast('发布失败: ' + err.message);
+      } finally {
+        publishBtn.disabled = false;
+        publishBtn.textContent = '🚀 发布作品';
+      }
+    });
+
+    // ==================== 作品广场 ====================
+    var plazaGrid = document.getElementById('plazaGrid');
+    var plazaEmpty = document.getElementById('plazaEmpty');
+
+    // ==================== 分镜生成 ====================
+    function renderSceneGenView() {
+      var list = document.getElementById('sceneGenList');
+      var scenes = currentDramaData.scenes || [];
+
+      var html = '';
+      scenes.forEach(function(scene, idx) {
+        var sceneNum = scene.number || (idx + 1);
+        // 找到该场景中的角色
+        var sceneActors = [];
+        if (scene.shots) {
+          scene.shots.forEach(function(st) {
+            if (st.actor && st.actor !== '旁白' && sceneActors.indexOf(st.actor) < 0) sceneActors.push(st.actor);
+          });
+        }
+
+        var existingImg = '';
+        var sceneImages = currentDramaData.sceneImages || {};
+        var existing = sceneImages[sceneNum];
+        if (existing) {
+          existingImg = '<div style="margin-bottom:12px;border-radius:12px;overflow:hidden;background:rgba(0,0,0,0.3);aspect-ratio:16/9;position:relative;">' +
+            '<img src="' + escapeHtml(existing) + '" style="width:100%;height:100%;object-fit:cover;display:block;" />' +
+            '<div style="position:absolute;bottom:8px;right:8px;padding:4px 12px;border-radius:20px;background:rgba(0,0,0,0.6);font-size:11px;color:#52c41a;">✅ 已生成</div></div>';
+        }
+
+        html += '<div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);border-radius:16px;padding:20px;margin-bottom:12px;" id="sceneGenCard-' + sceneNum + '">';
+        html += existingImg;
+        // 场景标题
+        html += '<div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:12px;">';
+        html += '<span style="padding:2px 10px;border-radius:20px;font-size:11px;font-weight:600;background:rgba(124,58,237,0.1);color:#a855f7;flex-shrink:0;">第 ' + sceneNum + ' 幕</span>';
+        html += '<div style="flex:1;min-width:0;">';
+        if (scene.title) html += '<div style="font-weight:600;color:#fff;font-size:14px;margin-bottom:2px;">' + escapeHtml(scene.title) + '</div>';
+        if (scene.location) html += '<div style="font-size:12px;color:rgba(255,255,255,0.25);">📍 ' + escapeHtml(scene.location) + '</div>';
+        html += '</div></div>';
+
+        // 上传参考图区域
+        html += '<div style="margin-bottom:12px;">';
+        html += '<div style="font-size:12px;color:rgba(255,255,255,0.35);margin-bottom:8px;">📤 上传角色参考图（可选，可上传多张）</div>';
+        html += '<div class="ref-upload-area" data-scene="' + sceneNum + '" style="padding:16px;border:2px dashed rgba(255,255,255,0.08);border-radius:12px;text-align:center;cursor:pointer;transition:all 0.2s;background:rgba(255,255,255,0.01);" onclick="document.getElementById(\'refFileInput-' + sceneNum + '\').click()" onmouseover="this.style.borderColor=\'rgba(124,58,237,0.3)\';this.style.background=\'rgba(124,58,237,0.03)\'" onmouseout="this.style.borderColor=\'rgba(255,255,255,0.08)\';this.style.background=\'rgba(255,255,255,0.01)\'">';
+        html += '<div style="font-size:28px;margin-bottom:6px;opacity:0.3;">🖼</div>';
+        html += '<div style="font-size:12px;color:rgba(255,255,255,0.2);">点击上传参考图片（支持 jpg/png）</div>';
+        html += '<input type="file" id="refFileInput-' + sceneNum + '" accept="image/*" multiple style="display:none;" onchange="handleRefUpload(' + sceneNum + ', this)" />';
+        html += '<div id="refPreview-' + sceneNum + '" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;"></div>';
+        html += '</div>';
+        html += '</div>';
+
+        // 提示词预览
+        html += '<div style="margin-bottom:12px;">';
+        html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">';
+        html += '<span style="font-size:12px;color:rgba(255,255,255,0.35);">🤖 生成提示词</span>';
+        html += '<span id="promptCharCount-' + sceneNum + '" style="font-size:11px;color:rgba(255,255,255,0.15);">0 字符</span>';
+        html += '</div>';
+        html += '<textarea id="scenePrompt-' + sceneNum + '" readonly style="width:100%;padding:10px 14px;border:1px solid rgba(255,255,255,0.06);border-radius:10px;background:rgba(0,0,0,0.25);color:rgba(255,255,255,0.4);font-size:12px;font-family:inherit;outline:none;resize:none;min-height:48px;line-height:1.5;transition:all 0.2s;" onfocus="this.style.borderColor=\'rgba(124,58,237,0.3)\'" onblur="this.style.borderColor=\'rgba(255,255,255,0.06)\'"></textarea>';
+        html += '</div>';
+
+        html += '<div style="display:flex;gap:8px;justify-content:flex-end;">';
+        html += '<button class="gen-scene-btn" data-scene="' + sceneNum + '" style="padding:10px 24px;border-radius:12px;border:none;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit;transition:all 0.3s;" onmouseover="this.style.transform=\'translateY(-1px)\';this.style.boxShadow=\'0 4px 20px rgba(124,58,237,0.3)\'" onmouseout="this.style.transform=\'\';this.style.boxShadow=\'\'">🎬 生成</button>';
+        html += '</div>';
+        html += '</div>';
+      });
+      list.innerHTML = html;
+
+      // 初始化每个场景的提示词
+      scenes.forEach(function(scene, idx) {
+        var sceneNum = scene.number || (idx + 1);
+        updateScenePrompt(sceneNum);
+      });
+
+      // 绑定生成按钮
+      list.querySelectorAll('.gen-scene-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          var sceneNum = parseInt(this.getAttribute('data-scene'));
+          generateSingleSceneImage(sceneNum);
+        });
+      });
+    }
+
+    // 所有场景的上传参考图数据
+    var refImages = {};
+
+    function handleRefUpload(sceneNum, input) {
+      var files = input.files;
+      if (!files || files.length === 0) return;
+      if (!refImages[sceneNum]) refImages[sceneNum] = [];
+
+      // 上传每张图片
+      for (var i = 0; i < files.length; i++) {
+        (function(file) {
+          if (!file.type.startsWith('image/')) { showToast('请选择图片文件'); return; }
+          if (file.size > 10 * 1024 * 1024) { showToast('图片不能超过 10MB'); return; }
+
+          var formData = new FormData();
+          formData.append('file', file);
+          formData.append('dramaId', currentDramaId || 'ref_' + Date.now());
+          formData.append('sceneNumber', '0');
+
+          authFetch(API_BASE + '/drama/uploadSceneImage', {
+            method: 'POST',
+            body: formData,
+          }).then(function(r) { return r.json(); }).then(function(data) {
+            if (data.code === 200) {
+              var url = data.result.imageUrl;
+              refImages[sceneNum].push({ url: url, name: file.name });
+              // 显示预览
+              var preview = document.getElementById('refPreview-' + sceneNum);
+              var div = document.createElement('div');
+              div.style.cssText = 'position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.06);flex-shrink:0;';
+              div.innerHTML = '<img src="' + escapeHtml(url) + '" style="width:100%;height:100%;object-fit:cover;" />' +
+                '<button onclick="removeRefImage(' + sceneNum + ',' + (refImages[sceneNum].length - 1) + ')" style="position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(255,77,79,0.8);color:#fff;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>';
+              preview.appendChild(div);
+              updateScenePrompt(sceneNum);
+            }
+          }).catch(function(err) {
+            showToast('上传失败: ' + err.message);
+          });
+        })(files[i]);
+      }
+      input.value = '';
+    }
+
+    function removeRefImage(sceneNum, idx) {
+      if (refImages[sceneNum]) {
+        refImages[sceneNum].splice(idx, 1);
+        renderSceneGenView();
+      }
+    }
+
+    // 更新场景提示词
+    function updateScenePrompt(sceneNum) {
+      var textarea = document.getElementById('scenePrompt-' + sceneNum);
+      if (!textarea) return;
+      var scenes = currentDramaData.scenes || [];
+      var scene = scenes[sceneNum - 1];
+      if (!scene) return;
+
+      var prompt = 'Short drama storyboard, scene ' + sceneNum + ': ';
+      if (scene.title) prompt += scene.title + '. ';
+      if (scene.location) prompt += 'Location: ' + scene.location + '. ';
+      if (scene.description) prompt += scene.description + '. ';
+      var refs = refImages[sceneNum] || [];
+      if (refs.length > 0) {
+        prompt += 'Character reference images provided for style consistency. ';
+      }
+      prompt += 'Anime style, vibrant colors, cinematic lighting, high quality, 16:9 vertical, storyboard composition.';
+      textarea.value = prompt;
+      document.getElementById('promptCharCount-' + sceneNum).textContent = prompt.length + ' 字符';
+    }
+
+    async function generateSingleSceneImage(sceneNum) {
+      var scenes = currentDramaData.scenes || [];
+      var scene = scenes[sceneNum - 1];
+      if (!scene) { showToast('场景不存在'); return; }
+
+      var btn = document.querySelector('.gen-scene-btn[data-scene="' + sceneNum + '"]');
+      if (btn) { btn.disabled = true; btn.textContent = '生成中…'; }
+
+      try {
+        var characterInfo = [];
+        var refs = refImages[sceneNum] || [];
+        refs.forEach(function(ref) {
+          characterInfo.push({ name: '参考图', appearance: '', imageUrl: ref.url });
+        });
+
+        var res = await authFetch(API_BASE + '/drama/generate-scene-image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sceneTitle: scene.title || '',
+            location: scene.location || '',
+            description: scene.description || '',
+            sceneNumber: sceneNum,
+            dramaId: currentDramaId || 'drama_' + Date.now(),
+            characterInfo: characterInfo,
+          }),
+        });
+        var data = await res.json();
+        if (data.code === 200) {
+          var imageUrl = data.result.imageUrl;
+          if (!currentDramaData.sceneImages) currentDramaData.sceneImages = {};
+          currentDramaData.sceneImages[sceneNum] = imageUrl;
+          showToast('第 ' + sceneNum + ' 幕分镜已生成');
+          renderSceneGenView();
+        } else {
+          showToast(data.message || '生成失败');
+        }
+      } catch (err) {
+        showToast('生成失败: ' + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🎬 生成'; }
+      }
+    }
+
+    async function loadPlazaList() {
+      plazaGrid.innerHTML = '<div style="text-align:center;color:#666;padding:24px;">加载中...</div>';
+      plazaEmpty.style.display = 'none';
+      try {
+        var res = await fetch(API_BASE + '/drama/public');
+        var data = await res.json();
+        if (data.code === 200) {
+          renderPlaza(data.result || []);
+        } else {
+          plazaGrid.innerHTML = '<div style="text-align:center;color:#ff4d4f;padding:24px;">' + (data.message || '加载失败') + '</div>';
+        }
+      } catch (err) {
+        plazaGrid.innerHTML = '<div style="text-align:center;color:#ff4d4f;padding:24px;">加载失败: ' + err.message + '</div>';
+      }
+    }
+
+    function renderPlaza(works) {
+      if (!works || works.length === 0) {
+        plazaGrid.innerHTML = '';
+        plazaEmpty.style.display = 'flex';
+        return;
+      }
+      plazaEmpty.style.display = 'none';
+      plazaGrid.innerHTML = '';
+      works.forEach(function(w) {
+        var card = document.createElement('div');
+        card.className = 'plaza-card';
+        card.innerHTML =
+          '<div class="title">' + escapeHtml(w.title || '未命名') + '</div>' +
+          '<div class="author">👤 ' + escapeHtml(w.nickname || w.username || '匿名') + '</div>' +
+          '<div class="meta">' + escapeHtml(w.meta || '') + '</div>' +
+          '<div class="stats">📅 ' + (w.createdAt ? new Date(w.createdAt).toLocaleDateString('zh-CN') : '') + '</div>';
+        card.addEventListener('click', function() {
+          loadPublishedDramaDetail(w.id);
+        });
+        plazaGrid.appendChild(card);
+      });
+    }
+
+    async function loadPublishedDramaDetail(id) {
+      try {
+        var res = await fetch(API_BASE + '/drama/public/' + id);
+        var data = await res.json();
+        if (data.code === 200) {
+          var drama = data.result;
+          switchView('create');
+          currentDramaData = null;
+          currentDramaId = null;
+          // 解析剧本内容
+          var sc = JSON.parse(drama.scriptContent || '{}');
+          // 加载分镜图
+          var storedImages = {};
+          try {
+            var imgArr = JSON.parse(drama.sceneImagesJson || '[]');
+            if (Array.isArray(imgArr)) {
+              imgArr.forEach(function(item) {
+                if (item.sceneNumber && item.imageUrl) storedImages[item.sceneNumber] = item.imageUrl;
+              });
+            }
+          } catch(e) {}
+          sc.sceneImages = storedImages;
+          currentDramaData = sc;
+          currentDramaId = drama.id;
+          document.getElementById('promptInput').value = drama.prompt || '';
+          document.getElementById('dramaTitle').textContent = drama.title || '';
+          document.getElementById('dramaMeta').textContent = drama.meta || '';
+          renderDrama(sc);
+          dramaStatusBadge.textContent = '🌐 ' + escapeHtml(drama.nickname || drama.username || '匿名');
+          dramaStatusBadge.style.background = '#1a2a3a';
+          dramaStatusBadge.style.color = '#52c41a';
+          saveBtn.style.display = 'none';
+          publishBtn.style.display = 'none';
+          document.getElementById('resultArea').classList.add('active');
+          document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          showToast('已加载: ' + drama.title);
+        } else {
+          showToast(data.message || '加载失败');
+        }
+      } catch (err) {
+        showToast('加载失败: ' + err.message);
+      }
+    }
+
+    // ==================== Asset Library ====================
+    var assetGrid = document.getElementById('assetGrid');
+    var assetEmpty = document.getElementById('assetEmpty');
+
+    async function loadAssetList() {
+      assetGrid.innerHTML = '<div style="text-align:center;color:#666;padding:24px;">加载中...</div>';
+      assetEmpty.style.display = 'none';
+      try {
+        var res = await authFetch(API_BASE + '/asset/list');
+        var data = await res.json();
+        if (data.code === 200) {
+          renderAssets(data.result || []);
+        } else {
+          assetGrid.innerHTML = '<div style="text-align:center;color:#ff4d4f;padding:24px;">' + (data.message || '加载失败') + '</div>';
+        }
+      } catch (err) {
+        assetGrid.innerHTML = '<div style="text-align:center;color:#ff4d4f;padding:24px;">加载失败: ' + err.message + '</div>';
+      }
+    }
+
+    function renderAssets(assets) {
+      if (!assets || assets.length === 0) {
+        assetGrid.innerHTML = '';
+        assetEmpty.style.display = 'flex';
+        return;
+      }
+      assetEmpty.style.display = 'none';
+      assetGrid.innerHTML = '';
+      assets.forEach(function(a) {
+        var card = document.createElement('div');
+        card.className = 'asset-card';
+        var srcLabel = a.source === 'ai' ? '✨ AI' : '📤 上传';
+        var date = a.createdAt ? new Date(a.createdAt).toLocaleDateString('zh-CN') : '';
+        card.innerHTML =
+          '<span class="badge-src" data-src="' + a.source + '">' + srcLabel + '</span>' +
+          '<button class="del-btn" data-id="' + a.id + '">&times;</button>' +
+          '<div class="img-wrap"><img src="' + escapeHtml(a.imageUrl || '') + '" alt="' + escapeHtml(a.name) + '" loading="lazy" onerror="this.style.display=\'none\'" /></div>' +
+          '<div class="info"><div class="name">' + escapeHtml(a.name) + '</div><div class="meta">' + (a.dramaTitle ? escapeHtml(a.dramaTitle) + ' · ' : '') + date + '</div></div>';
+        card.querySelector('.del-btn').addEventListener('click', function(e) {
+          e.stopPropagation();
+          deleteAsset(a.id);
+        });
+        assetGrid.appendChild(card);
+      });
+    }
+
+    async function deleteAsset(id) {
+      if (!confirm('确认删除该资产？')) return;
+      try {
+        var res = await authFetch(API_BASE + '/asset/delete?id=' + id, { method: 'DELETE' });
+        var data = await res.json();
+        if (data.code === 200) {
+          showToast('删除成功');
+          loadAssetList();
+        } else {
+          showToast(data.message || '删除失败');
+        }
+      } catch (err) {
+        showToast('删除失败: ' + err.message);
+      }
+    }
+
+    // ==================== Portrait Generation ====================
+    var portraitDialog = document.getElementById('portraitDialog');
+    var portraitName = document.getElementById('portraitName');
+    var portraitImage = document.getElementById('portraitImage');
+    var portraitPlaceholder = document.getElementById('portraitPlaceholder');
+    var portraitLoading = document.getElementById('portraitLoading');
+    var portraitError = document.getElementById('portraitError');
+    var portraitPromptInput = document.getElementById('portraitPromptInput');
+    var portraitGenBtn = document.getElementById('portraitGenBtn');
+    var portraitUploadBtn = document.getElementById('portraitUploadBtn');
+    var portraitFileInput = document.getElementById('portraitFileInput');
+    var portraitUploadProgress = document.getElementById('portraitUploadProgress');
+    var portraitClose = document.getElementById('portraitClose');
+
+    var currentCharName = null;
+    var currentCharDramaId = null;
+    var currentCharDramaTitle = null;
+    var currentCharAppearance = null;
+
+    portraitClose.addEventListener('click', closePortraitDialog);
+    portraitDialog.addEventListener('click', function(e) { if (e.target === portraitDialog) closePortraitDialog(); });
+
+    function openPortraitDialog(charName, dramaId, dramaTitle, appearance) {
+      currentCharName = charName;
+      currentCharDramaId = dramaId;
+      currentCharDramaTitle = dramaTitle;
+      currentCharAppearance = appearance || '';
+      portraitName.textContent = '🎭 ' + charName;
+      portraitImage.style.display = 'none';
+      portraitPlaceholder.style.display = 'block';
+      portraitPlaceholder.textContent = '点击下方按钮生成角色肖像';
+      portraitLoading.classList.remove('active');
+      portraitError.classList.remove('active');
+      portraitError.style.display = 'none';
+      // 如果有外貌描述，自动填入提示词
+      portraitPromptInput.value = appearance || '';
+      portraitGenBtn.disabled = false;
+      portraitGenBtn.textContent = '🎨 AI 生成';
+      portraitDialog.classList.add('active');
+    }
+
+    function closePortraitDialog() {
+      portraitDialog.classList.remove('active');
+    }
+
+    // 本地上传
+    portraitUploadBtn.addEventListener('click', function() {
+      portraitFileInput.click();
+    });
+
+    portraitFileInput.addEventListener('change', async function() {
+      var file = this.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('请选择图片文件');
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('图片不能超过 10MB');
+        return;
+      }
+      portraitUploadProgress.style.display = 'block';
+      portraitUploadProgress.textContent = '上传中…';
+      var formData = new FormData();
+      formData.append('file', file);
+      formData.append('dramaId', currentCharDramaId || 'unknown');
+      formData.append('sceneNumber', '0');
+      try {
+        var res = await authFetch(API_BASE + '/drama/uploadSceneImage', {
+          method: 'POST',
+          body: formData,
+        });
+        var data = await res.json();
+        if (data.code === 200) {
+          var imageUrl = data.result.imageUrl;
+          // 保存到资产库
+          var saveRes = await authFetch(API_BASE + '/asset/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: currentCharName,
+              imageUrl: imageUrl,
+              prompt: portraitPromptInput.value.trim(),
+              source: 'upload',
+              dramaId: currentCharDramaId,
+              dramaTitle: currentCharDramaTitle,
+            }),
+          });
+          var saveData = await saveRes.json();
+          if (saveData.code === 200) {
+            portraitImage.src = imageUrl;
+            portraitImage.style.display = 'block';
+            portraitPlaceholder.style.display = 'none';
+            showToast('📤 角色肖像已保存到资产库');
+            loadAssetList();
+          } else {
+            showToast(saveData.message || '保存失败');
+          }
+        } else {
+          showToast(data.message || '上传失败');
+        }
+      } catch (err) {
+        showToast('上传失败: ' + err.message);
+      } finally {
+        portraitUploadProgress.style.display = 'none';
+        this.value = '';
+      }
+    });
+
+    portraitGenBtn.addEventListener('click', async function() {
+      if (!currentCharName) return;
+      portraitGenBtn.disabled = true;
+      portraitGenBtn.textContent = '生成中…';
+      portraitLoading.classList.add('active');
+      portraitError.classList.remove('active');
+      portraitError.style.display = 'none';
+
+      var contextPrompt = portraitPromptInput.value.trim();
+      try {
+        var res = await authFetch(API_BASE + '/asset/generate-portrait', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            characterName: currentCharName,
+            contextPrompt: contextPrompt,
+            dramaId: currentCharDramaId,
+            dramaTitle: currentCharDramaTitle,
+          }),
+        });
+        var data = await res.json();
+        if (data.code === 200) {
+          var r = data.result;
+          portraitImage.src = r.imageUrl;
+          portraitImage.style.display = 'block';
+          portraitPlaceholder.style.display = 'none';
+          showToast('✨ 角色肖像已保存到资产库');
+          loadAssetList();
+        } else {
+          showToast(data.message || '生成失败');
+        }
+      } catch (err) {
+        showToast('生成失败: ' + err.message);
+      } finally {
+        portraitGenBtn.disabled = false;
+        portraitGenBtn.textContent = '🎨 AI 生成';
+        portraitLoading.classList.remove('active');
+      }
+    });
+
+
+    // ==================== 秒杀模块 ====================
+    var currentUserRole = null;
+
+    var origEnterApp = enterApp;
+    enterApp = function(user) {
+      currentUserRole = user.role || 'user';
+      origEnterApp(user);
+    };
+
+    var origSwitchView = window.switchView;
+    window.switchView = function(name) {
+      document.querySelectorAll('.view').forEach(function(el) { el.classList.remove('active'); });
+      document.querySelectorAll('.sidebar-item').forEach(function(el) { el.classList.remove('active'); });
+      var viewMap = { create: 'viewCreate', works: 'viewWorks', plaza: 'viewPlaza', asset: 'viewAsset', vip: 'viewVip', seckill: 'viewSeckill' };
+      var el = document.getElementById(viewMap[name]);
+      if (el) el.classList.add('active');
+      var item = document.querySelector('.sidebar-item[data-view="' + name + '"]');
+      if (item) item.classList.add('active');
+      if (name === 'works') loadWorksList();
+      if (name === 'plaza') loadPlazaList();
+      if (name === 'asset') loadAssetList();
+      if (name === 'seckill') loadSeckillView();
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sidebarOverlay').classList.remove('active');
+    };
+    switchView = window.switchView;
+
+    async function loadSeckillView() {
+      var adminPanel = document.getElementById('seckillAdminPanel');
+      adminPanel.style.display = currentUserRole === 'admin' ? 'block' : 'none';
+      if (currentUserRole === 'admin') loadSeckillAdminList();
+      loadSeckillUserItems();
+    }
+
+    async function loadSeckillUserItems() {
+      var listEl = document.getElementById('seckillUserList');
+      var emptyEl = document.getElementById('seckillEmpty');
+      listEl.innerHTML = '<div style="text-align:center;color:#666;padding:24px;">加载中...</div>';
+      emptyEl.style.display = 'none';
+      try {
+        var res = await fetch(API_BASE + '/seckill/items');
+        var data = await res.json();
+        if (data.code === 200) renderSeckillItems(data.result || []);
+        else listEl.innerHTML = '<div style="text-align:center;color:#ff4d4f;padding:24px;">' + (data.message || '加载失败') + '</div>';
+      } catch (err) {
+        listEl.innerHTML = '<div style="text-align:center;color:#ff4d4f;padding:24px;">加载失败: ' + err.message + '</div>';
+      }
+    }
+
+    function renderSeckillItems(items) {
+      var listEl = document.getElementById('seckillUserList');
+      var emptyEl = document.getElementById('seckillEmpty');
+      if (!items || items.length === 0) { listEl.innerHTML = ''; emptyEl.style.display = 'flex'; return; }
+      emptyEl.style.display = 'none';
+      listEl.innerHTML = '';
+      items.forEach(function(item) {
+        var card = document.createElement('div');
+        card.className = 'scene';
+        var discount = item.originalPrice && item.originalPrice > 0 ? Math.round((1 - item.price / item.originalPrice) * 100) + '% OFF' : '';
+        card.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">' +
+            '<div style="flex:1;min-width:0;">' +
+              '<div style="font-size:20px;font-weight:700;color:#fff;margin-bottom:4px;">⚡ ' + escapeHtml(item.name) + '</div>' +
+              (discount ? '<span style="padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;background:rgba(247,151,30,0.15);color:#ffd200;">' + discount + '</span>' : '') +
+            '</div>' +
+            '<div style="text-align:right;">' +
+              '<div style="font-size:28px;font-weight:800;color:#ffd200;">¥' + (item.price || 0).toFixed(2) + '</div>' +
+              (item.originalPrice && item.originalPrice > 0 ? '<div style="font-size:13px;color:rgba(255,255,255,0.25);text-decoration:line-through;">¥' + item.originalPrice.toFixed(2) + '</div>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:10px;">' +
+            '<span style="font-size:13px;color:rgba(255,255,255,0.35);">📦 剩余 <span style="color:#52c41a;font-weight:700;" id="skStock-' + item.id + '">' + (item.stock || 0) + '</span> 件</span>' +
+            '<button class="btn-save" data-id="' + item.id + '" style="padding:10px 32px;font-size:14px;" id="skBtn-' + item.id + '">⚡ 立即抢购</button>' +
+          '</div>';
+        card.querySelector('button').addEventListener('click', function() { doSeckill(item.id); });
+        listEl.appendChild(card);
+      });
+    }
+
+    async function doSeckill(itemId) {
+      var btn = document.getElementById('skBtn-' + itemId);
+      if (btn) { btn.disabled = true; btn.textContent = '抢购中...'; }
+      try {
+        var res = await authFetch(API_BASE + '/seckill/' + itemId + '/do', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+        var data = await res.json();
+        if (data.code === 200 && data.result && data.result.success) {
+          showToast('🎉 抢购成功！请使用微信扫码支付');
+          // 弹出微信支付二维码
+          if (data.result.payOrderId) {
+            showQRCode(data.result.qrcode || 'weixin://wxpay/bizpayurl?pr=seckill', '秒杀支付', '¥' + (data.result.price || 0).toFixed(2), data.result.payOrderId);
+          }
+          loadSeckillUserItems();
+        } else {
+          showToast(data.message || (data.result && data.result.message) || '抢购失败');
+          loadSeckillUserItems();
+        }
+      } catch (err) { showToast('抢购失败: ' + err.message); }
+      if (btn) { btn.disabled = false; btn.textContent = '⚡ 立即抢购'; }
+    }
+
+    async function loadSeckillAdminList() {
+      try {
+        var res = await authFetch(API_BASE + '/seckill/admin/list');
+        var data = await res.json();
+        if (data.code === 200) renderSeckillAdminList(data.result || []);
+      } catch (e) {}
+    }
+
+    function renderSeckillAdminList(items) {
+      var listEl = document.getElementById('skAdminList');
+      if (!items || items.length === 0) { listEl.innerHTML = '<div style="text-align:center;color:rgba(255,255,255,0.2);padding:20px;">暂无商品，创建一个吧</div>'; return; }
+      listEl.innerHTML = '';
+      items.forEach(function(item) {
+        var statusLabel = item.status === 1 ? '🟢 进行中' : item.status === 2 ? '🔴 已结束' : '⚪ 未开始';
+        var statusColor = item.status === 1 ? '#52c41a' : item.status === 2 ? '#ff4d4f' : '#999';
+        var div = document.createElement('div');
+        div.className = 'plan-item';
+        div.style.marginBottom = '6px';
+        div.innerHTML = '<div class="icon">📦</div>' +
+          '<div class="info"><div class="name">' + escapeHtml(item.name) + '</div><div class="desc">¥' + (item.price||0).toFixed(2) + ' | 库存:' + (item.stock||0) + ' | v' + (item.version||0) + '</div></div>' +
+          '<span style="padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600;background:#1a1a24;color:' + statusColor + ';margin-right:8px;">' + statusLabel + '</span>' +
+          '<button class="subscribe-btn" data-del="1" style="padding:4px 12px;font-size:11px;width:auto;background:#2a1a1a;color:#ff4d4f;background-image:none;">删除</button>';
+        div.querySelector('[data-del]').addEventListener('click', function(e) {
+          e.stopPropagation();
+          if (!confirm('确认删除「' + item.name + '」？')) return;
+          authFetch(API_BASE + '/seckill/admin/delete/' + item.id, { method: 'DELETE' }).then(function(r) { return r.json(); }).then(function(d) {
+            if (d.code === 200) { showToast('删除成功'); loadSeckillAdminList(); loadSeckillUserItems(); } else showToast(d.message || '删除失败');
+          });
+        });
+        listEl.appendChild(div);
+      });
+    }
+
+    document.getElementById('skCreateBtn').addEventListener('click', async function() {
+      var name = document.getElementById('skName').value.trim();
+      var price = parseFloat(document.getElementById('skPrice').value);
+      var originalPrice = parseFloat(document.getElementById('skOriginalPrice').value) || null;
+      var stock = parseInt(document.getElementById('skStock').value);
+      var status = parseInt(document.getElementById('skStatus').value);
+      if (!name) { showToast('请输入商品名称'); return; }
+      if (!price || price <= 0) { showToast('请输入有效价格'); return; }
+      if (!stock || stock <= 0) { showToast('请输入有效库存'); return; }
+      this.disabled = true; this.textContent = '创建中...';
+      try {
+        var res = await authFetch(API_BASE + '/seckill/admin/create', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: name, price: price, originalPrice: originalPrice, stock: stock, status: status }) });
+        var data = await res.json();
+        if (data.code === 200) {
+          showToast('✅ 秒杀商品创建成功');
+          document.getElementById('skName').value = '';
+          document.getElementById('skPrice').value = '';
+          document.getElementById('skOriginalPrice').value = '';
+          document.getElementById('skStock').value = '';
+          loadSeckillAdminList(); loadSeckillUserItems();
+        } else showToast(data.message || '创建失败');
+      } catch (err) { showToast('创建失败: ' + err.message); }
+      finally { this.disabled = false; this.textContent = '➕ 创建商品'; }
+    });
+
+    // ==================== Start ====================
+    // 尝试静默登录
+    trySilentLogin().then(function(success) {
+      if (!success) {
+        // 不在登录页时显示登录页
+        hideAll();
+        document.getElementById('loginPage').classList.add('active');
+      }
+    });
+
+    // ==================== Interactive Effects ====================
+
+    // --- Particle Canvas ---
+    (function() {
+      var canvas = document.getElementById('particleCanvas');
+      var ctx = canvas.getContext('2d');
+      var particles = [];
+      var mouse = { x: -1000, y: -1000 };
+      var animId;
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      var COLORS = ['rgba(247,151,30,', 'rgba(255,210,0,', 'rgba(124,58,237,', 'rgba(168,85,247,'];
+
+      function createParticle() {
+        return {
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          vx: (Math.random() - 0.5) * 0.3,
+          vy: (Math.random() - 0.5) * 0.3 - 0.1,
+          r: Math.random() * 2.5 + 1,
+          color: COLORS[Math.floor(Math.random() * COLORS.length)],
+          alpha: Math.random() * 0.3 + 0.1,
+          life: Math.random() * 200 + 100,
+          maxLife: Math.random() * 200 + 100,
+        };
+      }
+
+      for (var i = 0; i < 60; i++) particles.push(createParticle());
+
+      document.addEventListener('mousemove', function(e) {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+      });
+      document.addEventListener('touchmove', function(e) {
+        if (e.touches.length > 0) {
+          mouse.x = e.touches[0].clientX;
+          mouse.y = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (var i = 0; i < particles.length; i++) {
+          var p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life--;
+
+          // Bound
+          if (p.x < -10) p.x = canvas.width + 10;
+          if (p.x > canvas.width + 10) p.x = -10;
+          if (p.y < -10) p.y = canvas.height + 10;
+          if (p.y > canvas.height + 10) p.y = -10;
+
+          // Mouse interaction
+          var dx = mouse.x - p.x;
+          var dy = mouse.y - p.y;
+          var dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 120) {
+            p.vx -= dx * 0.0005;
+            p.vy -= dy * 0.0005;
+          }
+
+          // Damping
+          p.vx *= 0.999;
+          p.vy *= 0.999;
+
+          // Speed limit
+          var speed = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+          if (speed > 1) { p.vx = (p.vx / speed) * 1; p.vy = (p.vy / speed) * 1; }
+
+          // Draw particle
+          var a = p.alpha * Math.min(1, p.life / 50);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.color + a + ')';
+          ctx.fill();
+
+          // Connections
+          if (i % 2 === 0) {
+            for (var j = i + 1; j < particles.length; j += 3) {
+              var p2 = particles[j];
+              var dx2 = p.x - p2.x;
+              var dy2 = p.y - p2.y;
+              var dist2 = Math.sqrt(dx2 * dx2 + dy2 * dy2);
+              if (dist2 < 150) {
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.strokeStyle = 'rgba(247,151,30,' + (a * 0.15 * (1 - dist2 / 150)) + ')';
+                ctx.lineWidth = 0.5;
+                ctx.stroke();
+              }
+            }
+          }
+
+          // Respawn
+          if (p.life <= 0) {
+            particles[i] = createParticle();
+          }
+        }
+        animId = requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    // --- 3D Tilt Cards ---
+    (function() {
+      document.addEventListener('mousemove', function(e) {
+        var cards = document.querySelectorAll('.plaza-card, .scene, .asset-card, .plan-item, .input-area');
+        cards.forEach(function(card) {
+          var rect = card.getBoundingClientRect();
+          if (!rect.width) return;
+          var x = (e.clientX - rect.left) / rect.width;
+          var y = (e.clientY - rect.top) / rect.height;
+          var tiltX = (y - 0.5) * -8;
+          var tiltY = (x - 0.5) * 8;
+          var gx = x * 100;
+          var gy = y * 100;
+          if (card.classList.contains('glass-dynamic') || card.querySelector('.tilt-glow')) {
+            card.style.setProperty('--mouse-x', x * 100 + '%');
+            card.style.setProperty('--mouse-y', y * 100 + '%');
+          }
+          if (rect.width < 500) return;
+          card.style.transform = 'perspective(800px) rotateX(' + tiltX + 'deg) rotateY(' + tiltY + 'deg) translateZ(0)';
+        });
+      });
+      // Reset tilt on mouse leave
+      document.addEventListener('mouseout', function(e) {
+        var card = e.target.closest('.plaza-card, .scene, .asset-card, .plan-item, .input-area');
+        if (card) {
+          card.style.transform = 'perspective(800px) rotateX(0) rotateY(0)';
+        }
+      });
+    })();
+
+    // --- Scroll Reveal ---
+    (function() {
+      var observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+          }
+        });
+      }, { threshold: 0.1 });
+
+      // Observe all cards and scenes
+      function observeNew() {
+        document.querySelectorAll('.scene, .plaza-card, .asset-card, .plan-item, .input-area, .drama-header, .character-bar, .vip-status-card, .vip-status-card, .shot').forEach(function(el) {
+          if (!el.classList.contains('reveal') && !el.classList.contains('reveal-left') && !el.classList.contains('reveal-right') && !el.classList.contains('reveal-scale')) {
+            el.classList.add('reveal');
+            observer.observe(el);
+          }
+        });
+      }
+
+      // Initial
+      observeNew();
+
+      // Re-observe after dynamic content loads
+      var contentObserver = new MutationObserver(function() {
+        observeNew();
+      });
+      contentObserver.observe(document.getElementById('mainContent'), {
+        childList: true, subtree: true,
+      });
+
+      // Button ripple effect
+      document.addEventListener('click', function(e) {
+        var btn = e.target.closest('button, .btn, .subscribe-btn, .btn-save, .btn-publish');
+        if (!btn) return;
+        var rect = btn.getBoundingClientRect();
+        var ripple = document.createElement('span');
+        ripple.style.cssText = 'position:absolute;border-radius:50%;background:rgba(255,255,255,0.3);pointer-events:none;' +
+          'width:20px;height:20px;left:' + (e.clientX - rect.left - 10) + 'px;top:' + (e.clientY - rect.top - 10) + 'px;' +
+          'animation:rippleAnim 0.5s var(--ease-out) forwards;';
+        btn.style.position = 'relative';
+        btn.style.overflow = 'hidden';
+        btn.appendChild(ripple);
+        setTimeout(function() { if (ripple.parentNode) ripple.parentNode.removeChild(ripple); }, 500);
+      });
+    })();
+
+    // --- Dynamic counter for plaza stats ---
+    function animateCount(el, target, suffix) {
+      var current = 0;
+      var step = Math.max(1, Math.floor(target / 30));
+      var timer = setInterval(function() {
+        current += step;
+        if (current >= target) { current = target; clearInterval(timer); }
+        el.textContent = (current || '0') + (suffix || '');
+      }, 20);
+    }
+
+    // --- Sidebar nav hover glow ---
+    (function() {
+      var items = document.querySelectorAll('.sidebar-item');
+      items.forEach(function(item) {
+        item.addEventListener('mouseenter', function() {
+          var icon = this.querySelector('.icon');
+          if (icon) icon.style.transition = 'transform 0.3s var(--ease-bounce)';
+        });
+      });
+    })();
+
+    // --- Live clock in sidebar ---
+    (function() {
+      var brand = document.querySelector('.sidebar-brand');
+      if (brand) {
+        var clock = document.createElement('div');
+        clock.style.cssText = 'font-size:11px;color:rgba(255,255,255,0.12);text-align:center;padding:8px 0 12px;font-weight:400;letter-spacing:1px;border-bottom:1px solid rgba(255,255,255,0.03);-webkit-text-fill-color:rgba(255,255,255,0.12);';
+        function updateClock() {
+          var now = new Date();
+          clock.textContent = now.toLocaleTimeString('zh-CN', { hour12: false });
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+        brand.after(clock);
+      }
+    })();
+  </script>
+</body>
+</html>

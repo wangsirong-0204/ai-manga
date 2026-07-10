@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.jeecg.modules.system.mapper.ExternalPageStatsMapper">
+
+    <!-- 获取总浏览量 -->
+    <select id="findTotalViewCount" resultType="long">
+        select coalesce(sum(view_count), 0) from external_page_stats
+    </select>
+
+    <!-- 获取总营收 -->
+    <select id="findTotalRevenue" resultType="long">
+        select coalesce(sum(revenue), 0) from external_page_stats
+    </select>
+
+    <!-- 获取今日浏览量 -->
+    <select id="findTodayViewCount" resultType="long">
+        select coalesce(sum(view_count), 0) from external_page_stats
+        where record_date &gt;= #{dayStart} and record_date &lt; #{dayEnd}
+    </select>
+
+    <!-- 获取今日营收 -->
+    <select id="findTodayRevenue" resultType="long">
+        select coalesce(sum(revenue), 0) from external_page_stats
+        where record_date &gt;= #{dayStart} and record_date &lt; #{dayEnd}
+    </select>
+
+    <!-- 按日期范围获取趋势数据 -->
+    <select id="findTrend" resultType="java.util.HashMap">
+        <if test="dbType == 'mysql' || dbType == 'mariadb'">
+            select sum(view_count) as viewCount
+                 , coalesce(sum(revenue), 0) as revenue
+                 , date_format(record_date, '%Y-%m-%d') as tian
+                 , date_format(record_date, '%m-%d') as type
+            from external_page_stats
+            where record_date &gt;= #{dayStart} and record_date &lt; #{dayEnd}
+            group by tian, type
+            order by tian asc
+        </if>
+        <if test="dbType == 'oracle' || dbType == 'oracle12c' || dbType == 'dm'">
+            select sum(view_count) as viewCount
+                 , coalesce(sum(revenue), 0) as revenue
+                 , to_char(record_date, 'yyyy-mm-dd') as tian
+                 , to_char(record_date, 'mm-dd') as type
+            from external_page_stats
+            where record_date &gt;= #{dayStart} and record_date &lt; #{dayEnd}
+            group by to_char(record_date, 'yyyy-mm-dd'), to_char(record_date, 'mm-dd')
+            order by to_char(record_date, 'yyyy-mm-dd') asc
+        </if>
+        <if test="dbType == 'postgresql' || dbType == 'kingbasees' || dbType == 'zenith'">
+            select sum(view_count) as viewCount
+                 , coalesce(sum(revenue), 0) as revenue
+                 , to_char(record_date, 'yyyy-mm-dd') as tian
+                 , to_char(record_date, 'mm-dd') as type
+            from external_page_stats
+            where record_date &gt;= #{dayStart} and record_date &lt; #{dayEnd}
+            group by tian, type
+            order by tian asc
+        </if>
+        <if test="dbType == 'sqlserver' || dbType == 'sqlserver2005'">
+            select sum(view_count) as viewCount
+                 , coalesce(sum(revenue), 0) as revenue
+                 , CONVERT(varchar(100), record_date, 23) as tian
+                 , RIGHT(CONVERT(varchar(100), record_date, 23), 5) as type
+            from external_page_stats
+            where record_date &gt;= #{dayStart} and record_date &lt; #{dayEnd}
+            group by CONVERT(varchar(100), record_date, 23), RIGHT(CONVERT(varchar(100), record_date, 23), 5)
+            order by CONVERT(varchar(100), record_date, 23) asc
+        </if>
+    </select>
+
+</mapper>
